@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Account — CauseConnect</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles/main.css">
+    <link rel="stylesheet" href="/styles/admin-dashboard.css">
+    <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  </head>
+  <body>
+    <header class="site-header" data-header></header>
+
+    <main id="main" class="page-shell">
+      <!-- Auth Checking Loader -->
+      <div id="auth-loading" class="muted" style="text-align:center;padding:48px 0">
+        Checking developer session...
+      </div>
+
+      <!-- Sign In / Register View -->
+      <section id="auth-view" class="auth-shell" aria-label="Account authentication" hidden>
+        <div class="auth-card">
+          <p class="eyebrow">CauseConnect Account</p>
+          <h1 id="auth-heading" style="margin:6px 0 8px;font-size:1.55rem">Sign in to CauseConnect</h1>
+          <p class="muted" style="margin:0;font-size:0.92rem">
+            Sign in to view your profile and submitted inquiries, or register as a new user.
+          </p>
+
+          <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+            <button id="tab-signin" class="auth-tab" type="button" role="tab" aria-selected="true" aria-controls="panel-signin">
+              Sign in
+            </button>
+            <button id="tab-register" class="auth-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-register">
+              Register new user
+            </button>
+          </div>
+
+          <!-- Sign In Panel -->
+          <div id="panel-signin" role="tabpanel" aria-labelledby="tab-signin">
+            <form id="signin-form" action="/api/admin/auth/login" method="POST" novalidate>
+              <div class="field">
+                <label for="signin-email">Email address <span aria-hidden="true">*</span></label>
+                <input
+                  id="signin-email"
+                  name="email"
+                  type="email"
+                  autocomplete="username"
+                  spellcheck="false"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  enterkeyhint="next"
+                  data-error="signin-email-error"
+                  required
+                >
+                <div id="signin-email-error" class="error-msg">Error: Enter a valid email address.</div>
+              </div>
+
+              <div class="field">
+                <label for="signin-password">Password <span aria-hidden="true">*</span></label>
+                <div class="password-wrap">
+                  <input
+                    id="signin-password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    enterkeyhint="done"
+                    data-error="signin-pw-error"
+                    required
+                  >
+                  <button id="signin-pw-toggle" class="pw-toggle-btn" type="button" aria-pressed="false" aria-label="Show password">
+                    Show
+                  </button>
+                </div>
+                <div id="signin-pw-error" class="error-msg">Error: Enter your password.</div>
+              </div>
+
+              <button id="signin-submit" class="btn btn-primary" type="submit" style="width:100%">
+                Sign in
+              </button>
+              <div id="signin-status" class="alert-banner" role="status" aria-live="polite" hidden></div>
+            </form>
+          </div>
+
+          <!-- Register Panel -->
+          <div id="panel-register" role="tabpanel" aria-labelledby="tab-register" hidden>
+            <form id="register-form" action="/api/admin/auth/register" method="POST" novalidate>
+              <div class="field">
+                <label for="reg-name">Full name <span aria-hidden="true">*</span></label>
+                <input
+                  id="reg-name"
+                  name="name"
+                  type="text"
+                  autocomplete="name"
+                  minlength="2"
+                  maxlength="120"
+                  enterkeyhint="next"
+                  data-error="reg-name-error"
+                  required
+                >
+                <div id="reg-name-error" class="error-msg">Error: Enter your name (at least 2 characters).</div>
+              </div>
+
+              <div class="field">
+                <label for="reg-email">Email address <span aria-hidden="true">*</span></label>
+                <span id="reg-email-hint" class="field-hint">Format: name@example.com</span>
+                <input
+                  id="reg-email"
+                  name="email"
+                  type="email"
+                  autocomplete="username"
+                  spellcheck="false"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  enterkeyhint="next"
+                  aria-describedby="reg-email-hint"
+                  data-error="reg-email-error"
+                  required
+                >
+                <div id="reg-email-error" class="error-msg">Error: Enter a valid email address.</div>
+              </div>
+
+              <div class="field">
+                <label for="reg-password">New password <span aria-hidden="true">*</span></label>
+                <span id="reg-pw-rules" class="field-hint">At least 8 characters</span>
+                <div class="password-wrap">
+                  <input
+                    id="reg-password"
+                    name="password"
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="8"
+                    maxlength="128"
+                    enterkeyhint="done"
+                    aria-describedby="reg-pw-rules"
+                    data-error="reg-pw-error"
+                    required
+                  >
+                  <button id="reg-pw-toggle" class="pw-toggle-btn" type="button" aria-pressed="false" aria-label="Show password">
+                    Show
+                  </button>
+                </div>
+                <div id="reg-pw-error" class="error-msg">Error: Password must be at least 8 characters.</div>
+              </div>
+
+              <button id="register-submit" class="btn btn-primary" type="submit" style="width:100%">
+                Create account
+              </button>
+              <div id="register-status" class="alert-banner" role="status" aria-live="polite" hidden></div>
+            </form>
+
+            <!-- OTP Verification Step -->
+            <form id="otp-form" action="/api/admin/auth/verify-otp" method="POST" novalidate hidden>
+              <p id="otp-lead" class="muted" style="margin:0 0 12px;font-size:0.92rem">
+                Enter the 6-digit verification code sent to your email.
+              </p>
+              <div class="field">
+                <label for="otp-code">Verification code <span aria-hidden="true">*</span></label>
+                <span id="otp-hint" class="field-hint">6-digit code · expires in 5 minutes</span>
+                <input
+                  id="otp-code"
+                  name="otp"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  pattern="\d{6}"
+                  maxlength="6"
+                  enterkeyhint="done"
+                  aria-describedby="otp-hint"
+                  data-error="otp-code-error"
+                  required
+                  style="letter-spacing:0.25em;font-size:1.15rem;font-weight:700"
+                >
+                <div id="otp-code-error" class="error-msg">Error: Enter the 6-digit verification code.</div>
+              </div>
+              <button id="otp-submit" class="btn btn-primary" type="submit" style="width:100%">
+                Verify &amp; Create Account
+              </button>
+              <div style="display:flex;gap:8px;margin-top:10px;justify-content:space-between">
+                <button id="otp-resend-btn" class="btn btn-ghost" type="button" style="flex:1">Resend code</button>
+                <button id="otp-back-btn" class="btn btn-ghost" type="button" style="flex:1">Change email</button>
+              </div>
+              <div id="otp-status" class="alert-banner" role="status" aria-live="polite" hidden></div>
+            </form>
+          </div>
+
+          <!-- Google Sign-In (links automatically with email accounts) -->
+          <div id="google-auth-section" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">
+            <p class="muted" style="margin:0 0 10px;font-size:0.84rem;text-align:center">Or continue with Google (links automatically to your email account)</p>
+            <div id="google-signin-btn" style="display:flex;justify-content:center;min-height:40px"></div>
+            <p id="google-signin-note" class="muted" style="font-size:0.82rem;margin:8px 0 0;text-align:center" hidden></p>
+            <div id="google-status" class="alert-banner" role="status" aria-live="polite" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Standard Signed-In User Profile View (non-owner accounts) -->
+      <section id="profile-view" class="member-shell" aria-label="Your profile" hidden>
+        <div class="member-header-card">
+          <div class="member-person">
+            <span id="member-avatar" class="member-avatar" aria-hidden="true">U</span>
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <h1 id="member-name" style="margin:0;font-size:1.45rem"></h1>
+                <span class="dev-role-pill">Member</span>
+              </div>
+              <p id="member-email" class="muted" style="margin:4px 0 0"></p>
+            </div>
+          </div>
+          <div class="dev-actions-bar">
+            <a class="btn btn-primary" href="/pages/discover.html">Discover NGOs</a>
+            <a class="btn btn-ghost" href="/pages/contact.html">Contact Team</a>
+            <button id="member-signout-btn" class="btn btn-ghost" type="button">Sign out</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="font-size:1.05rem;margin:0">Account Overview</h2>
+          <div class="member-meta-grid">
+            <div class="member-meta-box">
+              <p class="member-meta-label">Account Type</p>
+              <p class="member-meta-val">Standard User</p>
+            </div>
+            <div class="member-meta-box">
+              <p class="member-meta-label">Sign-in Methods</p>
+              <p id="member-providers" class="member-meta-val">—</p>
+            </div>
+            <div class="member-meta-box">
+              <p class="member-meta-label">Member Since</p>
+              <p id="member-joined" class="member-meta-val">—</p>
+            </div>
+            <div class="member-meta-box">
+              <p class="member-meta-label">Last Signed In</p>
+              <p id="member-last-login" class="member-meta-val">—</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+            <h2 style="font-size:1.05rem;margin:0">Your Submitted Messages</h2>
+            <a class="btn btn-ghost" href="/pages/contact.html">+ New message</a>
+          </div>
+          <div id="member-messages-list" class="msg-list"></div>
+        </div>
+      </section>
+
+      <!-- Authenticated Developer Dashboard View -->
+      <section id="dashboard-view" aria-label="Developer dashboard" hidden>
+        <div class="dev-topbar">
+          <div>
+            <p class="eyebrow">Developer Dashboard</p>
+            <h1 style="margin:4px 0 6px">Contact Inbox &amp; System Monitor</h1>
+            <div class="dev-identity">
+              <span id="dev-user-label" class="muted"></span>
+              <span id="dev-role-pill" class="dev-role-pill"></span>
+            </div>
+          </div>
+          <div class="dev-actions-bar">
+            <button id="refresh-btn" class="btn btn-ghost" type="button">↻ Refresh</button>
+            <button id="signout-btn" class="btn btn-ghost" type="button">Sign out</button>
+          </div>
+        </div>
+
+        <!-- KPI Stats -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <p class="kpi-label">Contact Messages</p>
+            <p id="kpi-msg-new" class="kpi-value">0</p>
+            <p id="kpi-msg-sub" class="kpi-sub">new · 0 total</p>
+          </div>
+          <div class="kpi-card">
+            <p class="kpi-label">Scraped NGOs</p>
+            <p id="kpi-ngo-total" class="kpi-value">0</p>
+            <p id="kpi-ngo-sub" class="kpi-sub">0 with photo</p>
+          </div>
+          <div class="kpi-card">
+            <p class="kpi-label">Registered Users</p>
+            <p id="kpi-dev-users" class="kpi-value">0</p>
+            <p id="kpi-users-sub" class="kpi-sub">0 members · 0 admin</p>
+          </div>
+          <div class="kpi-card">
+            <p class="kpi-label">Python ML &amp; Queue</p>
+            <p id="kpi-ml-state" class="kpi-value">—</p>
+            <p id="kpi-queue-sub" class="kpi-sub">0 queued · 0 active</p>
+          </div>
+        </div>
+
+        <!-- Contact Messages Triage -->
+        <section aria-label="Contact messages inbox">
+          <div class="inbox-toolbar">
+            <div id="status-filters" class="filters" style="margin-top:0">
+              <button class="chip" type="button" data-status="" aria-pressed="true">All</button>
+              <button class="chip" type="button" data-status="new" aria-pressed="false">New</button>
+              <button class="chip" type="button" data-status="in_review" aria-pressed="false">In Review</button>
+              <button class="chip" type="button" data-status="resolved" aria-pressed="false">Resolved</button>
+            </div>
+            <search>
+              <form id="inbox-search-form" class="inbox-search-form">
+                <label class="visually-hidden" for="inbox-search-input">Search messages</label>
+                <input
+                  id="inbox-search-input"
+                  type="search"
+                  placeholder="Search sender, email, NGO, or text..."
+                  spellcheck="false"
+                >
+                <button class="btn btn-ghost" type="submit">Filter</button>
+              </form>
+            </search>
+          </div>
+
+          <div id="dashboard-notice" class="alert-banner" role="status" aria-live="polite" hidden></div>
+          <div id="messages-list" class="msg-list"></div>
+        </section>
+
+        <!-- System & ML Telemetry -->
+        <section class="telemetry-panel" aria-label="Pipeline telemetry">
+          <h2 style="font-size:1rem;margin:0">Backend &amp; Scoring Telemetry</h2>
+          <div id="telemetry-grid" class="telemetry-grid"></div>
+        </section>
+      </section>
+
+      <!-- Username Prompt Dialog for First-Time Google Sign-In -->
+      <dialog id="username-dialog" aria-labelledby="username-dialog-title" style="max-width:440px;width:calc(100% - 32px);border:1px solid var(--border);border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.18)">
+        <h2 id="username-dialog-title" style="margin:0 0 6px;font-size:1.25rem">Choose your username</h2>
+        <p class="muted" style="margin:0 0 16px;font-size:0.92rem">
+          Welcome to CauseConnect! Confirm or customize the display name for your account.
+        </p>
+        <form id="username-form" method="dialog" novalidate>
+          <div class="field">
+            <label for="username-input">Username / Display name <span aria-hidden="true">*</span></label>
+            <input
+              id="username-input"
+              name="name"
+              type="text"
+              autocomplete="name"
+              minlength="2"
+              maxlength="120"
+              enterkeyhint="done"
+              data-error="username-input-error"
+              required
+            >
+            <div id="username-input-error" class="error-msg">Error: Enter at least 2 characters.</div>
+          </div>
+          <div id="username-status" class="alert-banner" role="status" aria-live="polite" hidden></div>
+          <div style="display:flex;gap:10px;margin-top:16px">
+            <button id="username-save-btn" class="btn btn-primary" type="submit" style="flex:1">Save &amp; Continue</button>
+            <button id="username-skip-btn" class="btn btn-ghost" type="button">Keep Google name</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+
+    <footer class="site-footer" data-footer></footer>
+    <script type="module" src="/js/pages/admin.js"></script>
+  </body>
+</html>

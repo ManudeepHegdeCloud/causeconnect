@@ -1,0 +1,422 @@
+/* ── Discover page — dedicated stylesheet ─────────────────────────────────── */
+
+/* Search panel */
+.search-panel {
+  background: var(--white);
+  border-bottom: 1px solid var(--line);
+  padding: 32px 20px 28px;
+}
+
+.search-panel-inner {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.search-panel h1 {
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  margin-bottom: 6px;
+}
+
+.search-lead {
+  color: var(--muted);
+  margin: 0 0 24px;
+}
+
+.search-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Location row */
+.location-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.locate-btn {
+  flex-shrink: 0;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.or-divider {
+  color: var(--muted);
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.location-input-wrap {
+  flex: 1;
+  position: relative;
+  min-width: 220px;
+}
+
+.location-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.location-input {
+  width: 100%;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 14px 11px 36px;
+  font: inherit;
+  font-size: 1rem;
+  background: var(--paper);
+  transition: border-color 150ms;
+  outline: none;
+}
+
+.location-input:focus {
+  border-color: var(--green-700);
+  background: var(--white);
+}
+
+/* Radius row */
+.radius-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.filter-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+/* City-wide toggle */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  border: 0;
+}
+
+.toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--muted);
+  user-select: none;
+  transition: background 150ms, border-color 150ms, color 150ms;
+}
+
+#city-wide-toggle:checked + .toggle-pill {
+  background: var(--green-100);
+  border-color: var(--green-700);
+  color: var(--green-900);
+}
+
+/* Category row */
+.category-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.category-row .filter-label {
+  padding-top: 7px;
+}
+
+/* Search actions */
+.search-actions {
+  display: flex;
+  gap: 10px;
+}
+
+#search-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Search status (error / info) */
+.search-status {
+  margin-top: 12px;
+  font-size: 0.95rem;
+  color: var(--muted);
+  min-height: 1.4em;
+}
+
+.search-status.error { color: var(--danger); }
+.search-status.loading { color: var(--green-700); }
+
+/* ── Results section ─────────────────────────────────────────────────────── */
+
+.results-section {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+}
+
+.results-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+/* Right-side controls block (sort + map btn) */
+.results-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* Trust tier filter row */
+.trust-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Tier-coloured pressed state for filter chips */
+.tier-chip { font-size: 0.72rem; }
+.tier-chip-high[aria-pressed="true"]       { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+.tier-chip-moderate[aria-pressed="true"]   { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.tier-chip-low[aria-pressed="true"]        { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+.tier-chip-unverified[aria-pressed="true"] { background: #f3f4f6; color: #374151; border-color: #d1d5db; }
+
+/* Sort dropdown */
+.sort-select {
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 14px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 150ms;
+}
+.sort-select:focus { border-color: var(--green-700); }
+.sort-select:hover { border-color: var(--green-100); }
+
+.results-header h2 {
+  margin-bottom: 4px;
+  font-size: 1.4rem;
+}
+
+.map-toggle-btn {
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Collapsible map */
+.map-container {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  margin-bottom: 28px;
+  height: 380px;
+  position: relative;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+}
+
+/* NGO card grid + individual cards → see /styles/ngo-card.css */
+
+/* Map marker styles (used by Maps JS API Advanced Markers) */
+.map-pin {
+  width: 18px;
+  height: 18px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--green-700, #0f6b45);
+  border: 2.5px solid #fff;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 6px rgba(0,0,0,.3);
+  cursor: pointer;
+  transition: transform 150ms;
+}
+
+.map-pin:hover { transform: rotate(-45deg) scale(1.25); }
+
+.map-user-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #4285f4;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 3px rgba(66,133,244,.3);
+}
+
+/* Empty / loading states */
+.empty-state {
+  grid-column: 1 / -1;
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+/* Loading skeleton */
+.skeleton-card {
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-line {
+  height: 14px;
+  border-radius: 999px;
+  background: var(--paper);
+}
+
+.skeleton-line.w-60 { width: 60%; }
+.skeleton-line.w-80 { width: 80%; }
+.skeleton-line.w-40 { width: 40%; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.5; }
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .location-row { flex-direction: column; align-items: stretch; }
+  .or-divider   { text-align: center; }
+  .locate-btn   { width: 100%; justify-content: center; }
+  .ngo-grid     { grid-template-columns: 1fr; }
+  .map-container { height: 260px; }
+  .results-header { flex-direction: column; }
+}
+
+
+/* ── Crisis alert banner ─────────────────────────────────────────────────── */
+
+.crisis-banner {
+  border-radius: 14px;
+  border-left: 5px solid var(--crisis-color, #b42318);
+  background: color-mix(in srgb, var(--crisis-color, #b42318) 8%, #fff);
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.crisis-banner-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.crisis-banner-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--crisis-color, #b42318);
+  margin: 0;
+}
+
+.crisis-severity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--crisis-color, #b42318);
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.crisis-banner-body {
+  font-size: 0.93rem;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.crisis-banner-rec {
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 0;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--crisis-color, #b42318) 20%, transparent);
+}
+
+.crisis-banner-rec strong {
+  color: var(--ink);
+}
+
+.crisis-source {
+  font-size: 0.78rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.crisis-source a {
+  color: var(--green-700);
+  font-weight: 600;
+}
+
+.crisis-container {
+  margin-bottom: 8px;
+}
+
+.crisis-toggle {
+  font-size: 0.85rem;
+  color: var(--muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-weight: 600;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+}
+
+.crisis-toggle:hover { color: var(--ink); }

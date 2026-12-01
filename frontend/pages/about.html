@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>About — CauseConnect</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles/main.css">
+    <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  </head>
+  <body>
+    <header class="site-header" data-header></header>
+    <main id="main" class="page-shell">
+      <p class="eyebrow">About the platform</p>
+      <h1>Geographic discovery, not fundraising</h1>
+      <p class="lede">
+        CauseConnect is a map-first way to find NGOs and charitable organizations around a point on Earth.
+        It does not collect donations, track gifts, or certify that an organization is legitimate.
+      </p>
+      <div class="cards" style="margin-top: 28px">
+        <article class="card">
+          <h2>OpenStreetMap</h2>
+          <p class="muted">Overpass queries look for NGO-related tags inside a radius. Missing tags stay blank. Not every social facility is treated as an NGO.</p>
+        </article>
+        <article class="card">
+          <h2>Approved directories</h2>
+          <p class="muted">Scraping runs only against configured sources after robots.txt, terms, and rate limits are respected.</p>
+        </article>
+        <article class="card">
+          <h2>Verification status</h2>
+          <p class="muted">Records start as discovered. Reviewers can mark them pending, verified, or rejected. Appearance in public data is not verification.</p>
+        </article>
+      </div>
+    </main>
+    <footer class="site-footer" data-footer></footer>
+    <script type="module" src="/js/main.js"></script>
+  </body>
+</html>

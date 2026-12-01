@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Contact — CauseConnect</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles/main.css">
+    <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  </head>
+  <body>
+    <header class="site-header" data-header></header>
+
+    <main id="main" class="page-shell" style="max-width: 720px">
+      <p class="eyebrow">Contact</p>
+      <h1>Talk to the CauseConnect team</h1>
+      <p class="lede">
+        Send NGO data corrections, bug reports, partnership requests, or general feedback directly to our developer inbox.
+      </p>
+
+      <div class="card" style="margin-top: 24px">
+        <form id="contact-form" action="/api/contact" method="POST" novalidate>
+          <div class="field">
+            <label for="contact-name">Full name <span aria-hidden="true">*</span></label>
+            <input
+              id="contact-name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              minlength="2"
+              maxlength="120"
+              enterkeyhint="next"
+              data-error="contact-name-error"
+              required
+            >
+            <div id="contact-name-error" class="error-msg">Error: Enter your name (at least 2 characters).</div>
+          </div>
+
+          <div class="field">
+            <label for="contact-email">Email address <span aria-hidden="true">*</span></label>
+            <span id="contact-email-hint" class="field-hint">Format: you@example.com</span>
+            <input
+              id="contact-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              spellcheck="false"
+              autocorrect="off"
+              autocapitalize="none"
+              maxlength="180"
+              enterkeyhint="next"
+              aria-describedby="contact-email-hint"
+              data-error="contact-email-error"
+              required
+            >
+            <div id="contact-email-error" class="error-msg">Error: Enter a valid email address like you@example.com.</div>
+          </div>
+
+          <div class="field">
+            <label for="contact-topic">Topic</label>
+            <select id="contact-topic" name="topic">
+              <option value="general">General question / feedback</option>
+              <option value="ngo_correction">NGO profile correction</option>
+              <option value="bug_report">Bug report</option>
+              <option value="data_source">Data source / scraping request</option>
+              <option value="partnership">Partnership / volunteering inquiry</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="contact-ngo">NGO name (optional)</label>
+            <span id="contact-ngo-hint" class="field-hint">Include this if reporting or updating a specific organisation</span>
+            <input
+              id="contact-ngo"
+              name="ngoName"
+              type="text"
+              maxlength="160"
+              enterkeyhint="next"
+              aria-describedby="contact-ngo-hint"
+            >
+          </div>
+
+          <div class="field">
+            <label for="contact-message">Message <span aria-hidden="true">*</span></label>
+            <span id="contact-message-hint" class="field-hint">At least 10 characters</span>
+            <textarea
+              id="contact-message"
+              name="message"
+              rows="5"
+              minlength="10"
+              maxlength="3000"
+              aria-describedby="contact-message-hint"
+              data-error="contact-message-error"
+              required
+            ></textarea>
+            <div id="contact-message-error" class="error-msg">Error: Write at least 10 characters describing your message.</div>
+          </div>
+
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+            <button id="contact-submit" class="btn btn-primary" type="submit">Send message</button>
+            <a class="btn btn-ghost" href="/pages/admin.html">My Account / Sign in</a>
+          </div>
+
+          <div id="contact-status" class="alert-banner" role="status" aria-live="polite" hidden></div>
+        </form>
+      </div>
+    </main>
+
+    <footer class="site-footer" data-footer></footer>
+    <script type="module" src="/js/pages/contact.js"></script>
+  </body>
+</html>

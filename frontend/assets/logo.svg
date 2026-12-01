@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="CauseConnect">
+  <rect width="48" height="48" rx="12" fill="#0F6B45"/>
+  <path d="M24 8c7.2 0 13 5.7 13 13.2C37 29.4 24 40 24 40S11 29.4 11 21.2C11 13.7 16.8 8 24 8z" fill="#F4FBF7"/>
+  <circle cx="24" cy="21" r="5.5" fill="#0F6B45"/>
+  <circle cx="24" cy="21" r="2.2" fill="#C8F0D8"/>
+</svg>

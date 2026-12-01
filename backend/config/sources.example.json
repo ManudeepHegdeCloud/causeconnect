@@ -1,0 +1,14 @@
+[
+  {
+    "key": "example_permitted_directory",
+    "name": "Example permitted NGO directory",
+    "type": "web_directory",
+    "baseUrl": "https://example.org/ngos",
+    "robotsTxtUrl": "https://example.org/robots.txt",
+    "enabled": false,
+    "scrapingApproved": false,
+    "rateLimitMs": 2000,
+    "extractorKey": "example_directory",
+    "notes": "Enable only after confirming robots.txt, terms of use, and explicit permission."
+  }
+]

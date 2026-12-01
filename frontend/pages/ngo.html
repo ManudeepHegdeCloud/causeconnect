@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NGO Profile — CauseConnect</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles/main.css">
+    <link rel="stylesheet" href="/styles/ngo-card.css">
+    <link rel="stylesheet" href="/styles/ngo-profile.css">
+    <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  </head>
+  <body>
+    <header class="site-header" data-header></header>
+
+    <main id="main" class="profile-main">
+      <!-- Loading skeleton -->
+      <div id="profile-loading" class="profile-loading">
+        <div class="skeleton-card" aria-hidden="true" style="max-width:720px;margin:40px auto">
+          <div class="skeleton-line w-80"></div>
+          <div class="skeleton-line w-60"></div>
+          <div class="skeleton-line w-40"></div>
+          <div class="skeleton-line w-80"></div>
+        </div>
+      </div>
+
+      <!-- Error state -->
+      <div id="profile-error" class="profile-error" hidden>
+        <p id="profile-error-msg" class="profile-error-msg">NGO profile not found.</p>
+        <a href="/pages/discover.html" class="btn btn-primary">← Back to search</a>
+      </div>
+
+      <!-- Full profile -->
+      <article id="profile-content" class="profile-content" hidden>
+
+        <!-- Hero image (revealed only when a valid scraped image loads) -->
+        <div id="profile-hero" class="profile-hero" hidden>
+          <img id="profile-img" class="profile-img" alt="" decoding="async">
+        </div>
+
+        <!-- Header band -->
+        <div class="profile-header-wrap">
+          <div class="profile-header container">
+            <div class="profile-title-row">
+              <div class="profile-title-group">
+                <h1 id="profile-name" class="profile-name"></h1>
+                <p id="profile-subtitle" class="profile-subtitle" hidden></p>
+              </div>
+              <span id="profile-badge" class="trust-badge"></span>
+            </div>
+            <div id="profile-bar-wrap" class="trust-score-bar-wrap profile-bar-wrap" hidden>
+              <div class="trust-score-bar">
+                <div id="profile-bar-fill" class="trust-score-fill"></div>
+              </div>
+              <span id="profile-bar-label" class="profile-bar-label"></span>
+            </div>
+            <div id="profile-pills" class="verify-pills" hidden></div>
+          </div>
+        </div>
+
+        <!-- Two-column body -->
+        <div id="profile-body" class="profile-body container">
+
+          <!-- Left column: Overview, programs, scraped details, Google reviews -->
+          <section id="profile-left" class="profile-left" aria-label="NGO details and reviews">
+            <div class="profile-card" id="sec-about" hidden>
+              <h2 class="profile-section-title">About &amp; Mission</h2>
+              <p id="profile-summary" class="profile-summary" hidden></p>
+              <p id="profile-mission" class="profile-mission" hidden></p>
+              <p id="profile-beneficiaries" class="profile-beneficiaries" hidden></p>
+              <div id="profile-causes" class="card-programs" hidden></div>
+            </div>
+
+            <div class="profile-card" id="sec-programs" hidden>
+              <h2 class="profile-section-title">Programs &amp; Impact</h2>
+              <div id="profile-impact-stats" class="impact-stats-row" hidden></div>
+              <ul id="profile-programs" class="profile-programs-list"></ul>
+            </div>
+
+            <div class="profile-card" id="sec-scraped" hidden>
+              <h2 class="profile-section-title">Information Scraped from Website</h2>
+              <p id="profile-about-excerpt" class="profile-excerpt" hidden></p>
+
+              <div id="profile-legal-grid" class="legal-grid" hidden></div>
+
+              <div id="profile-leadership-wrap" class="scraped-subblock" hidden>
+                <h3 class="profile-subblock-title">Leadership &amp; Governance</h3>
+                <p id="profile-leadership" class="profile-excerpt"></p>
+              </div>
+
+              <div id="profile-pages-wrap" class="scraped-subblock" hidden>
+                <h3 class="profile-subblock-title">Pages &amp; Documents Found on Site</h3>
+                <ul id="profile-pages" class="profile-pages-list"></ul>
+              </div>
+            </div>
+
+            <div class="profile-card" id="sec-reviews" hidden>
+              <div class="reviews-header">
+                <h2 class="profile-section-title">Google Reviews &amp; Public Rating</h2>
+                <span id="profile-rating-pill" class="google-rating-pill" hidden></span>
+              </div>
+              <p id="profile-review-sentiment" class="profile-ai-note" hidden></p>
+              <div id="profile-reviews-list" class="reviews-list"></div>
+              <div id="profile-reviews-footer" class="reviews-footer" hidden></div>
+            </div>
+          </section>
+
+          <!-- Right column: actions, trust breakdown, checklist, crisis, contact, social -->
+          <aside id="profile-right" class="profile-right" aria-label="Trust verification and actions">
+            <div id="profile-actions" class="profile-actions" hidden></div>
+
+            <div class="profile-card" id="profile-breakdown-card" hidden>
+              <h2 class="profile-card-title">Trust Score Breakdown</h2>
+              <p id="profile-breakdown-meta" class="card-meta" hidden>Based on website disclosures and public reviews. Registration details are self-reported.</p>
+              <div id="profile-breakdown" class="trust-drawer-body" style="padding-top:2px" hidden></div>
+              <p id="profile-ai-insight" class="trust-ai-insight" hidden></p>
+            </div>
+
+            <div class="profile-card" id="profile-reasons-card" hidden>
+              <h2 class="profile-card-title">Verification Checklist</h2>
+              <ul id="profile-reasons" class="profile-reasons-list"></ul>
+            </div>
+
+            <div class="profile-card" id="profile-crisis-card" hidden>
+              <h2 class="profile-card-title">Crisis Relief Readiness</h2>
+              <div id="profile-crisis-tags" class="card-programs"></div>
+            </div>
+
+            <div class="profile-card" id="profile-contact-card" hidden>
+              <h2 class="profile-card-title">Contact &amp; Location</h2>
+              <div id="profile-contact-list" class="profile-contact-list"></div>
+            </div>
+
+            <div class="profile-card" id="profile-social-card" hidden>
+              <h2 class="profile-card-title">Social Channels</h2>
+              <div id="profile-social" class="card-social-links"></div>
+            </div>
+          </aside>
+        </div>
+
+        <div class="container profile-back-row">
+          <a href="/pages/discover.html" class="btn btn-ghost">← Back to discover</a>
+        </div>
+
+      </article>
+    </main>
+
+    <footer class="site-footer" data-footer></footer>
+    <script type="module" src="/js/pages/ngo.js"></script>
+  </body>
+</html>

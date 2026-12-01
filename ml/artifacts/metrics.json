@@ -1,0 +1,211 @@
+{
+  "trainedAt": "2026-11-26T04:25:05.909329+00:00",
+  "totalExportedRecords": 127,
+  "models": {
+    "causeClassifier": {
+      "modelType": "TfidfVectorizer(1-2gram) + OneVsRest(LogisticRegression)",
+      "samples": 77,
+      "cvFolds": 5,
+      "microPrecision": 0.6508,
+      "microRecall": 0.4556,
+      "microF1": 0.5359,
+      "macroF1": 0.4395,
+      "hammingLoss": 0.2305,
+      "perClass": {
+        "education": {
+          "support": 54,
+          "precision": 0.7419,
+          "recall": 0.8519,
+          "f1": 0.7931
+        },
+        "healthcare": {
+          "support": 30,
+          "precision": 0.3333,
+          "recall": 0.2333,
+          "f1": 0.2745
+        },
+        "food": {
+          "support": 22,
+          "precision": 0.8,
+          "recall": 0.3636,
+          "f1": 0.5
+        },
+        "environment": {
+          "support": 12,
+          "precision": 0.6667,
+          "recall": 0.1667,
+          "f1": 0.2667
+        },
+        "animal_welfare": {
+          "support": 8,
+          "precision": 1.0,
+          "recall": 0.625,
+          "f1": 0.7692
+        },
+        "women_empowerment": {
+          "support": 18,
+          "precision": 0.5714,
+          "recall": 0.2222,
+          "f1": 0.32
+        },
+        "child_welfare": {
+          "support": 24,
+          "precision": 0.5294,
+          "recall": 0.375,
+          "f1": 0.439
+        },
+        "other": {
+          "support": 12,
+          "precision": 1.0,
+          "recall": 0.0833,
+          "f1": 0.1538
+        }
+      },
+      "topTerms": {
+        "education": [
+          "education",
+          "foundation",
+          "program",
+          "opportunities",
+          "students",
+          "children",
+          "school",
+          "learning"
+        ],
+        "healthcare": [
+          "women",
+          "foundation",
+          "trust",
+          "resource",
+          "healthcare",
+          "medical",
+          "health",
+          "support"
+        ],
+        "food": [
+          "hunger",
+          "meals",
+          "meal",
+          "charitable",
+          "hunger free",
+          "home",
+          "feeding",
+          "join movement"
+        ],
+        "environment": [
+          "wildlife",
+          "public",
+          "environmental",
+          "world",
+          "urban",
+          "wildlife rescue",
+          "program",
+          "shelter"
+        ],
+        "animal_welfare": [
+          "animals",
+          "rescue",
+          "rehabilitation",
+          "animal",
+          "wildlife",
+          "rehabilitation centre",
+          "300",
+          "mangaluru"
+        ],
+        "women_empowerment": [
+          "women",
+          "women empowerment",
+          "foundation",
+          "social service",
+          "social",
+          "awareness",
+          "development",
+          "welfare"
+        ],
+        "child_welfare": [
+          "children",
+          "program",
+          "child",
+          "education",
+          "charitable trust",
+          "read",
+          "children india",
+          "rights"
+        ],
+        "other": [
+          "disability",
+          "foundation trust",
+          "people",
+          "guidance",
+          "people disabilities",
+          "disabilities",
+          "association",
+          "assistance"
+        ]
+      }
+    },
+    "authenticityRegressor": {
+      "selectedModel": "RidgeRegressor",
+      "samples": 47,
+      "nonNgoNegatives": 3,
+      "cvFolds": 3,
+      "targetRange": [
+        0.0,
+        10.0
+      ],
+      "bestCvMae": 1.4063,
+      "bestCvRmse": 1.8727,
+      "bestCvR2": 0.2864,
+      "candidates": {
+        "RidgeRegressor": {
+          "cvMae": 1.4063,
+          "cvRmse": 1.8727,
+          "cvR2": 0.2864
+        },
+        "RandomForestRegressor": {
+          "cvMae": 1.3205,
+          "cvRmse": 2.106,
+          "cvR2": 0.0975
+        },
+        "GradientBoostingRegressor": {
+          "cvMae": 1.4487,
+          "cvRmse": 2.2324,
+          "cvR2": -0.0141
+        }
+      }
+    },
+    "crisisClassifier": {
+      "modelType": "TfidfVectorizer(1-gram) + OneVsRest(LogisticRegression)",
+      "samples": 47,
+      "cvFolds": 3,
+      "activeCodes": [
+        "FL",
+        "WF",
+        "DR"
+      ],
+      "reliable": false,
+      "microF1": 0.0,
+      "macroF1": 0.0,
+      "perCode": {
+        "FL": {
+          "support": 5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "WF": {
+          "support": 3,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "DR": {
+          "support": 6,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      }
+    }
+  }
+}

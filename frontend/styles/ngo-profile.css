@@ -1,0 +1,449 @@
+/* ── NGO Profile Page ───────────────────────────────────────────────────────── */
+
+.profile-main {
+  min-height: 70vh;
+  padding-bottom: 60px;
+}
+
+.profile-loading[hidden],
+.profile-error[hidden],
+.profile-hero[hidden] {
+  display: none !important;
+}
+
+.profile-loading,
+.profile-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 60px 20px;
+  gap: 16px;
+  text-align: center;
+}
+
+.profile-error-msg {
+  font-size: 1.1rem;
+  color: var(--muted);
+}
+
+/* ── Hero image ──────────────────────────────────────────────────────────────── */
+.profile-hero {
+  width: 100%;
+  max-height: 300px;
+  overflow: hidden;
+  background: var(--green-50);
+  border-bottom: 1.5px solid var(--line);
+}
+
+.profile-img {
+  width: 100%;
+  height: auto;
+  max-height: 300px;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+/* ── Header band ─────────────────────────────────────────────────────────────── */
+.profile-header-wrap {
+  background: var(--white);
+  border-bottom: 1.5px solid var(--line);
+  padding: 20px 0 18px;
+}
+
+.profile-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.profile-title-group {
+  flex: 1;
+  min-width: 240px;
+}
+
+.profile-name {
+  font-size: 1.65rem;
+  font-weight: 800;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.profile-subtitle {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.profile-bar-wrap {
+  max-width: 440px;
+}
+
+.profile-bar-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ── Two-column body ─────────────────────────────────────────────────────────── */
+.profile-body {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 22px;
+  align-items: start;
+  padding-top: 22px;
+}
+
+.profile-body.is-single-col {
+  grid-template-columns: 1fr;
+  max-width: 780px;
+}
+
+.profile-left,
+.profile-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.profile-card[hidden],
+.profile-left[hidden],
+.profile-right[hidden],
+.profile-actions[hidden] {
+  display: none !important;
+}
+
+.profile-card {
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-card-title,
+.profile-section-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 0;
+}
+
+.profile-subblock-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+
+/* ── Overview, mission, excerpts ─────────────────────────────────────────────── */
+.profile-summary {
+  font-size: 0.97rem;
+  color: var(--ink);
+  line-height: 1.65;
+  margin: 0;
+}
+
+.profile-mission {
+  font-size: 0.9rem;
+  color: var(--ink);
+  background: var(--green-50);
+  border-left: 3px solid var(--green-700);
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin: 0;
+  line-height: 1.55;
+}
+
+.profile-beneficiaries {
+  font-size: 0.87rem;
+  color: var(--muted);
+  margin: 0;
+  font-style: italic;
+}
+
+.profile-excerpt {
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0;
+}
+
+.scraped-subblock {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+/* ── Impact stats & Programs ─────────────────────────────────────────────────── */
+.impact-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.impact-stat-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--green-100);
+  color: var(--green-900);
+}
+
+.profile-programs-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.profile-programs-list li {
+  font-size: 0.88rem;
+  color: var(--ink);
+  padding: 9px 12px;
+  background: var(--paper);
+  border-radius: 10px;
+  border-left: 3px solid var(--green-700);
+  line-height: 1.45;
+}
+
+/* ── Scraped Legal & Pages Grid ──────────────────────────────────────────────── */
+.legal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px;
+}
+
+.legal-item {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.legal-item.is-verified {
+  background: var(--green-50);
+  border-color: var(--green-100);
+}
+
+.legal-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.legal-val {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.legal-source {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--green-700);
+}
+
+.profile-card .card-meta {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.45;
+}
+
+.profile-pages-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.profile-page-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--green-700);
+  text-decoration: none;
+}
+
+.profile-page-link:hover {
+  background: var(--green-50);
+  border-color: var(--green-600);
+  text-decoration: none;
+}
+
+/* ── Google Reviews section ──────────────────────────────────────────────────── */
+.reviews-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.profile-ai-note {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #fffbeb;
+  border-left: 3px solid #f59e0b;
+  font-size: 0.84rem;
+  color: #78350f;
+}
+
+.reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.review-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.review-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.review-author {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.review-meta {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #b45309;
+}
+
+.review-text {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.reviews-footer {
+  padding-top: 4px;
+}
+
+/* ── Right sidebar items ─────────────────────────────────────────────────────── */
+.profile-reasons-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.profile-reasons-list li {
+  font-size: 0.83rem;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.profile-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-actions .card-action-btn {
+  justify-content: center;
+  font-size: 0.9rem;
+  padding: 10px 18px;
+}
+
+.profile-contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-contact-item {
+  font-size: 0.86rem;
+  color: var(--ink);
+  margin: 0;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.profile-contact-item a {
+  color: var(--green-700);
+  font-weight: 600;
+}
+
+.profile-back-row {
+  padding-top: 28px;
+}
+
+#profile-crisis-tags .program-chip {
+  background: color-mix(in srgb, #b42318 10%, #fff);
+  color: #b42318;
+  border-color: color-mix(in srgb, #b42318 25%, transparent);
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+@media (max-width: 860px) {
+  .profile-body {
+    grid-template-columns: 1fr;
+  }
+  .profile-right {
+    order: -1;
+  }
+  .profile-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .profile-actions .card-action-btn {
+    flex: 1 1 140px;
+  }
+  .profile-name {
+    font-size: 1.32rem;
+  }
+}

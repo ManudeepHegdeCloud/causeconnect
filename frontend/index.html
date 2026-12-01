@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CauseConnect — Discover NGOs near you</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles/main.css">
+    <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  </head>
+  <body>
+    <header class="site-header" data-header></header>
+    <main id="main">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Location-based discovery</p>
+          <h1>Discover NGOs Making a Difference Near You</h1>
+          <p class="lede">
+            CauseConnect finds charitable organizations around your current coordinates.
+            We search public geographic records, clean and deduplicate results, then
+            place them on a map so you can explore who is working nearby.
+          </p>
+          <div class="actions">
+            <a class="btn btn-primary" href="/pages/discover.html">Find NGOs Near Me</a>
+            <a class="btn btn-ghost" href="/pages/about.html">See how it works</a>
+          </div>
+        </div>
+        <div class="hero-panel" aria-hidden="true">
+          <div class="radar">
+            <span class="radar-dot"></span>
+            <span class="radar-pin" style="top: 28%; left: 62%"></span>
+            <span class="radar-pin" style="top: 61%; left: 33%"></span>
+            <span class="radar-pin" style="top: 44%; left: 74%"></span>
+          </div>
+          <p class="muted" style="margin: 16px 0 0">Default search radius: 15 km. Filter later by cause and distance.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>How nearby discovery works</h2>
+        <div class="steps">
+          <article class="card">
+            <h3>1. Share a location</h3>
+            <p class="muted">Use browser geolocation or enter coordinates. CauseConnect never treats a pin as proof of identity.</p>
+          </article>
+          <article class="card">
+            <h3>2. Search a radius</h3>
+            <p class="muted">The API looks for NGO-related OpenStreetMap records and approved public directories within your chosen distance.</p>
+          </article>
+          <article class="card">
+            <h3>3. Explore the map</h3>
+            <p class="muted">Results appear as cards and map markers. Profiles only show fields that were actually collected.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer" data-footer></footer>
+    <script type="module" src="/js/main.js"></script>
+  </body>
+</html>

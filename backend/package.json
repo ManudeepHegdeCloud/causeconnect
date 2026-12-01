@@ -1,0 +1,26 @@
+{
+  "name": "trustaid-backend",
+  "version": "0.1.0",
+  "description": "TrustAid location-based NGO discovery API",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test:health": "node src/scripts/healthcheck.js",
+    "test": "node --test",
+    "scrape": "node src/scripts/scrape.js"
+  },
+  "engines": {
+    "node": ">=20.18.1"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "ipaddr.js": "1.9.1",
+    "mongoose": "^8.9.5",
+    "nodemailer": "^10.6.2",
+    "undici": "7.30.2"
+  }
+}

@@ -1,0 +1,10 @@
+# Lightweight CPU-only Python ML stack for TrustAid NGO intelligence
+numpy>=2.0.0
+pandas>=2.2.0
+scikit-learn>=1.6.0
+scipy>=1.14.0
+joblib>=1.4.0
+fastapi>=0.115.0
+uvicorn>=0.32.0
+pydantic>=2.10.0
+pytest>=8.0.0
