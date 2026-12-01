@@ -14,6 +14,11 @@ function ensureDb() {
 }
 
 module.exports = (req, res) => {
+  const url = req.url || "/";
+  if (!url.startsWith("/api")) {
+    return app(req, res);
+  }
+
   ensureDb()
     .then(() => app(req, res))
     .catch((err) => {
