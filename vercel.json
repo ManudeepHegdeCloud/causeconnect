@@ -1,10 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
+  "installCommand": "npm install",
   "functions": {
     "api/index.js": {
       "maxDuration": 30,
-      "includeFiles": "frontend/**"
+      "includeFiles": "{frontend/**,node_modules/**}"
     }
   },
   "rewrites": [
