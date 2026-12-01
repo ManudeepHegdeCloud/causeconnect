@@ -1,7 +1,6 @@
 {
   "name": "causeconnect",
   "private": true,
-  "type": "commonjs",
   "engines": {
     "node": "26.x"
   },
