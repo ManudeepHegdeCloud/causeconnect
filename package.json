@@ -1,0 +1,8 @@
+{
+  "name": "causeconnect",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20.18.1"
+  }
+}
