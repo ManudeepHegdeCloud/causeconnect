@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Disaster Relief Response — CauseConnect</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles/main.css">
+    <link rel="stylesheet" href="/styles/discover.css">
+    <link rel="stylesheet" href="/styles/ngo-card.css">
+    <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  </head>
+  <body>
+    <header class="site-header" data-header></header>
+
+    <main id="main">
+      <section class="search-panel" aria-label="Disaster details">
+        <div class="search-panel-inner">
+          <div style="margin-bottom:12px">
+            <a href="/pages/discover.html" class="btn btn-ghost" style="padding:6px 12px;font-size:0.86rem">← Back to Discover NGOs</a>
+          </div>
+
+          <div id="crisis-hero-card" class="crisis-banner" style="margin-bottom:0">
+            <div class="crisis-banner-header">
+              <h1 id="crisis-title" class="crisis-banner-title" style="font-size:1.4rem">Disaster Relief Response</h1>
+              <span id="crisis-severity" class="crisis-severity-badge">Active</span>
+            </div>
+
+            <p id="crisis-where" class="crisis-banner-body" style="margin:0;font-weight:700"></p>
+            <div id="crisis-metrics" class="crisis-metrics-row"></div>
+            <p id="crisis-details" class="crisis-banner-body" style="margin:0" hidden></p>
+            <p id="crisis-rec" class="crisis-banner-rec"></p>
+            <ul id="crisis-checklist" class="crisis-checklist-list" hidden></ul>
+
+            <div class="crisis-footer-row" style="margin-top:4px">
+              <div id="crisis-radius-bar" class="filters" style="margin:0">
+                <span class="filter-label">Search around disaster:</span>
+                <button type="button" class="chip" data-radius="10" aria-pressed="false">10 km</button>
+                <button type="button" class="chip" data-radius="25" aria-pressed="true">25 km</button>
+                <button type="button" class="chip" data-radius="50" aria-pressed="false">50 km</button>
+              </div>
+              <div id="crisis-meta-source" class="crisis-source"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="crisis-results-section" class="results-section" aria-label="Relief NGOs around disaster">
+        <div id="crisis-auth-gate" class="auth-gate-card" hidden style="margin:0 auto 24px;max-width:560px;padding:22px;border:1px solid var(--border);border-radius:14px;background:var(--surface,#fff);text-align:center">
+          <h2 style="margin:0 0 8px;font-size:1.15rem">Sign in to view relief NGOs</h2>
+          <p class="muted" style="margin:0 0 16px;font-size:0.94rem">
+            Sign in with your CauseConnect email or Google account to load verified NGOs around this disaster zone.
+          </p>
+          <a id="crisis-signin-link" class="btn btn-primary" href="/pages/admin.html">Sign in or Register</a>
+        </div>
+
+        <div class="results-header">
+          <div>
+            <h2 id="crisis-results-title">NGOs around affected area</h2>
+            <p id="crisis-results-sub" class="muted"></p>
+          </div>
+          <div class="results-controls">
+            <label class="chip" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+              <input id="relief-only-toggle" type="checkbox" checked>
+              <span>Prioritise relief-capable NGOs</span>
+            </label>
+            <button id="crisis-map-toggle" type="button" class="btn btn-ghost map-toggle-btn">🗺 Show map</button>
+          </div>
+        </div>
+
+        <div id="crisis-status" class="search-status" role="status" aria-live="polite" style="margin-bottom:14px"></div>
+
+        <div id="crisis-map-container" class="map-container" hidden>
+          <div id="crisis-map" class="map" role="region" aria-label="Map of affected area and nearby NGOs"></div>
+        </div>
+
+        <div id="crisis-ngo-grid" class="ngo-grid"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer" data-footer></footer>
+
+    <script>
+      (g=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({
+        key: "{{GOOGLE_MAPS_BROWSER_KEY}}",
+        v: "weekly"
+      });
+    </script>
+    <script type="module" src="/js/pages/crisis.js"></script>
+  </body>
+</html>

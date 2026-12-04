@@ -19,12 +19,8 @@ import {
   clearMarkers,
   addUserLocationMarker,
 } from "../map/map.js";
-import {
-  createEl,
-  createExternalLink,
-  detectSocialPlatform,
-  safeHttpUrl,
-} from "../utils/dom.js";
+import { createEl } from "../utils/dom.js";
+import { buildNgoCard } from "../utils/ngoCard.js";
 
 renderNav();
 renderFooter();
@@ -112,7 +108,6 @@ const state = {
 };
 
 let _activeCrisisCodes = [];
-let _activeCrisisFilter = null;
 let _lastResults = null;
 let _lastCenter  = null;
 let _activeTierFilter = "all";
@@ -124,32 +119,6 @@ const TIER_FILTER_OPTIONS = [
   { value: "low",        label: "▲ Low Trust" },
   { value: "unverified", label: "? Unverified" },
 ];
-
-const TRUST_TIER_LABEL = {
-  high:       "✦ High Trust",
-  moderate:   "● Moderate",
-  low:        "▲ Low Trust",
-  unverified: "? Unverified",
-  enriching:  "⟳ Analysing…",
-};
-
-const TRUST_BREAKDOWN_LABELS = {
-  legal:        "Legal Reg.",
-  transparency: "Transparency",
-  digital:      "Digital",
-  reputation:   "Google Rating",
-  aiAuth:       "AI Review",
-};
-
-const TRUST_MAX = { legal: 30, transparency: 25, digital: 20, reputation: 15, aiAuth: 10 };
-
-const CRISIS_NAMES = {
-  FL: "Flood Relief",
-  TC: "Cyclone Relief",
-  EQ: "Earthquake Relief",
-  WF: "Fire / Heat Relief",
-  DR: "Drought Relief",
-};
 
 // ─── Filter + Sort ───────────────────────────────────────────────────────────
 
@@ -184,16 +153,6 @@ function applyFilterAndSort() {
     ngos = ngos.filter((n) => getEffectiveTier(n) === _activeTierFilter);
   }
 
-  if (_activeCrisisFilter) {
-    const targetType = _activeCrisisFilter.type;
-    const targetCats = new Set(_activeCrisisFilter.categories || []);
-    ngos = ngos.filter((n) => {
-      const caps = Array.isArray(n.crisisCapabilities) ? n.crisisCapabilities : [];
-      const causes = Array.isArray(n.causes) ? n.causes : (Array.isArray(n.categories) ? n.categories : []);
-      return caps.includes(targetType) || causes.some((c) => targetCats.has(c) || c === "disaster_relief");
-    });
-  }
-
   const sortVal = sortSelect ? sortSelect.value : "distance";
   if (sortVal === "trust_desc") {
     ngos.sort((a, b) => (b.trustScore ?? -1) - (a.trustScore ?? -1));
@@ -211,7 +170,7 @@ function applyFilterAndSort() {
     empty.appendChild(createEl("p", "", 'No NGOs match this filter. Try "All" or a different trust tier.'));
     ngoGrid.appendChild(empty);
   } else {
-    ngos.forEach((ngo) => ngoGrid.appendChild(buildNgoCard(ngo)));
+    ngos.forEach((ngo) => ngoGrid.appendChild(buildNgoCard(ngo, { activeCrisisCodes: _activeCrisisCodes })));
   }
 }
 
@@ -330,262 +289,7 @@ function showSkeletons(n = 6) {
   }
 }
 
-// ─── NGO Description fallback builder ─────────────────────────────────────────
-function buildCardDescription(ngo) {
-  if (ngo.aiSummary) return { text: ngo.aiSummary, isFallback: false };
-  if (ngo.metaDescription) return { text: ngo.metaDescription, isFallback: false };
-  if (ngo.missionStatement) return { text: ngo.missionStatement, isFallback: false };
-  if (ngo.description) return { text: ngo.description, isFallback: false };
-
-  const bits = [];
-  if (ngo.rating != null && ngo.userRatingCount > 0) {
-    bits.push(`Rated ${Number(ngo.rating).toFixed(1)}★ on Google across ${ngo.userRatingCount} review${ngo.userRatingCount === 1 ? "" : "s"}.`);
-  }
-  if (ngo.address) {
-    bits.push(`Community organisation operating near ${ngo.address}.`);
-  } else {
-    bits.push("Community & social welfare organisation listed on Google Maps.");
-  }
-  if (!ngo.website) {
-    bits.push("No official website listed on Maps.");
-  } else if (ngo.refreshPending || !ngo.enrichmentStatus || ngo.enrichmentStatus === "pending" || ngo.enrichmentStatus === "queued") {
-    bits.push("Website analysis in progress…");
-  }
-  return { text: bits.join(" "), isFallback: true };
-}
-
-// ─── NGO card (TrustAid standard grid card) ───────────────────────────────────
-
-function buildNgoCard(ngo) {
-  const card = createEl("article", "ngo-card");
-  card.dataset.placeId = ngo.placeId || "";
-
-  const status     = ngo.enrichmentStatus || "pending";
-  const isEnriched = status === "success" || status === "no_website" || ngo.trustScore != null;
-  const isPending  = Boolean(ngo.refreshPending) || (!isEnriched && (status === "pending" || status === "queued"));
-  const hasScore   = ngo.trustScore != null;
-  const tier       = hasScore ? (ngo.trustTier || "unverified") : (isPending && ngo.website ? "enriching" : "unverified");
-  const score      = hasScore ? Number(ngo.trustScore) : null;
-
-  // ── 1. Media region (only if safe absolute URL) ───────────────────────────
-  const thumbUrl = safeHttpUrl(ngo.ogImage);
-  if (thumbUrl) {
-    const img = createEl("img", "card-thumb");
-    img.src = thumbUrl;
-    img.alt = `${ngo.name || "NGO"} banner`;
-    img.width = 640;
-    img.height = 360;
-    img.loading = "lazy";
-    img.addEventListener("error", () => img.remove());
-    card.appendChild(img);
-  }
-
-  // ── 2. Header region (Title + Trust Badge + Rating + Score Meter) ─────────
-  const header = createEl("header", "card-header");
-
-  const trustHeader = createEl("div", "trust-header");
-  const h3 = createEl("h3", "card-name", ngo.name || "NGO");
-  trustHeader.appendChild(h3);
-
-  const badge = createEl(
-    "span",
-    `trust-badge tier-${tier}`,
-    score != null ? `${score}/100 · ${TRUST_TIER_LABEL[tier] || tier}` : (TRUST_TIER_LABEL[tier] || "?")
-  );
-  trustHeader.appendChild(badge);
-  header.appendChild(trustHeader);
-
-  const ratingRow = createEl("div", "card-rating-row");
-  if (ngo.rating != null && Number(ngo.userRatingCount || 0) > 0) {
-    const pill = createEl("span", "google-rating-pill");
-    pill.appendChild(createEl("span", "google-star", "★"));
-    pill.appendChild(document.createTextNode(` ${Number(ngo.rating).toFixed(1)} · ${ngo.userRatingCount} Google review${ngo.userRatingCount === 1 ? "" : "s"}`));
-    ratingRow.appendChild(pill);
-  } else if (ngo.rating != null) {
-    const pill = createEl("span", "google-rating-pill");
-    pill.appendChild(createEl("span", "google-star", "★"));
-    pill.appendChild(document.createTextNode(` ${Number(ngo.rating).toFixed(1)} on Google`));
-    ratingRow.appendChild(pill);
-  } else {
-    ratingRow.appendChild(createEl("span", "google-rating-pill unrated", "No Google reviews yet"));
-  }
-
-  if (ngo.distanceKm != null) {
-    ratingRow.appendChild(createEl("span", "badge badge-distance", `📍 ${ngo.distanceKm} km`));
-  }
-  header.appendChild(ratingRow);
-
-  if (score != null) {
-    const barWrap = createEl("div", "trust-score-bar-wrap");
-    const bar = createEl("div", "trust-score-bar");
-    const fill = createEl("div", `trust-score-fill tier-${tier}`);
-    fill.style.width = `${Math.max(4, Math.min(100, score))}%`;
-    bar.appendChild(fill);
-    barWrap.appendChild(bar);
-    barWrap.appendChild(createEl("span", "", `Trust ${score}/100`));
-    header.appendChild(barWrap);
-  } else if (isPending && ngo.website) {
-    const enriching = createEl("div", "enriching-label");
-    enriching.appendChild(createEl("span", "enriching-dot"));
-    enriching.appendChild(document.createTextNode("Scraping website & analysing trust score…"));
-    header.appendChild(enriching);
-  }
-
-  card.appendChild(header);
-
-  // ── 3. Content region ─────────────────────────────────────────────────────
-  const content = createEl("div", "card-content");
-
-  const descObj = buildCardDescription(ngo);
-  const descEl = createEl(
-    "p",
-    "card-ai-summary" + (descObj.isFallback ? " is-fallback" : ""),
-    descObj.text
-  );
-  content.appendChild(descEl);
-
-  if (ngo.trustBreakdown) {
-    const details = createEl("details", "trust-details");
-    const summary = createEl("summary", "trust-details-summary", "Trust score breakdown & AI check");
-    details.appendChild(summary);
-
-    const drawerBody = createEl("div", "trust-drawer-body");
-    for (const [key, max] of Object.entries(TRUST_MAX)) {
-      const val = Number(ngo.trustBreakdown[key] || 0);
-      const row = createEl("div", "trust-row");
-      row.appendChild(createEl("span", "trust-row-label", TRUST_BREAKDOWN_LABELS[key]));
-      const rBar = createEl("div", "trust-row-bar");
-      const rFill = createEl("div", "trust-row-fill");
-      rFill.style.width = `${Math.round((val / max) * 100)}%`;
-      rBar.appendChild(rFill);
-      row.appendChild(rBar);
-      row.appendChild(createEl("span", "trust-row-score", `${val}/${max}`));
-      drawerBody.appendChild(row);
-    }
-
-    if (ngo.aiInsight) {
-      drawerBody.appendChild(createEl("p", "trust-ai-insight", `🤖 ${ngo.aiInsight}`));
-    }
-    details.appendChild(drawerBody);
-    content.appendChild(details);
-  }
-
-  const reg = ngo.registrations || {};
-  const pills = [];
-  if (reg.has80G)        pills.push("✓ 80G");
-  if (reg.has12A)        pills.push("✓ 12A");
-  if (reg.hasDarpan)     pills.push("✓ Darpan");
-  if (reg.hasFcra)       pills.push("✓ FCRA");
-  if (reg.hasCsr1)       pills.push("✓ CSR-1");
-  if (reg.hasEntityReg || reg.regNumber) pills.push("✓ Registered NGO");
-  if (ngo.foundedYear)   pills.push(`Est. ${ngo.foundedYear}`);
-  if (ngo.hasAnnualReport) pills.push("✓ Annual Report");
-  if (ngo.isHttps)       pills.push("✓ HTTPS");
-
-  if (pills.length) {
-    const pillRow = createEl("div", "verify-pills");
-    pills.forEach((p) => pillRow.appendChild(createEl("span", "verify-pill", p)));
-    content.appendChild(pillRow);
-  }
-
-  const chipsList = [
-    ...(ngo.impactStats || []).slice(0, 1),
-    ...(ngo.programs || []).slice(0, 3),
-  ].slice(0, 4);
-  if (chipsList.length) {
-    const chips = createEl("div", "card-programs");
-    chipsList.forEach((p) => chips.appendChild(createEl("span", "program-chip", p)));
-    content.appendChild(chips);
-  }
-
-  if (Array.isArray(ngo.reviews) && ngo.reviews.length) {
-    const topReview = ngo.reviews.find((r) => r.text && r.text.length > 15) || ngo.reviews[0];
-    if (topReview && topReview.text) {
-      const bq = createEl("blockquote", "card-review-quote");
-      const trimmed = topReview.text.length > 135 ? `${topReview.text.slice(0, 132)}…` : topReview.text;
-      bq.appendChild(document.createTextNode(`“${trimmed}”`));
-      const metaAuthor = `— ${topReview.author || "Google Reviewer"}${topReview.rating ? ` · ${topReview.rating}★` : ""}`;
-      bq.appendChild(createEl("span", "card-review-author", metaAuthor));
-      content.appendChild(bq);
-    }
-  }
-
-  if (ngo.crisisCapabilities && ngo.crisisCapabilities.length) {
-    const matchingCodes = _activeCrisisCodes.length
-      ? ngo.crisisCapabilities.filter((c) => _activeCrisisCodes.includes(c))
-      : ngo.crisisCapabilities;
-    if (matchingCodes.length) {
-      const names = matchingCodes.map((c) => CRISIS_NAMES[c] || c).join(", ");
-      const prefix = _activeCrisisCodes.length ? "⚠️ Active crisis match:" : "🛡 Crisis-ready:";
-      content.appendChild(createEl("div", "card-crisis-match", `${prefix} ${names}`));
-    }
-  }
-
-  if (ngo.socialLinks && ngo.socialLinks.length) {
-    const socialRow = createEl("div", "card-social-links");
-    ngo.socialLinks.slice(0, 5).forEach((url) => {
-      const meta = detectSocialPlatform(url);
-      const a = createExternalLink(url, "card-social-link", meta.icon, meta.label);
-      if (a) {
-        a.style.setProperty("--social-color", meta.color);
-        socialRow.appendChild(a);
-      }
-    });
-    if (socialRow.children.length) content.appendChild(socialRow);
-  }
-
-  if (ngo.locationUnresolved) {
-    const meta = createEl("div", "card-meta");
-    meta.appendChild(createEl("span", "badge badge-unresolved", "📌 Location approximate"));
-    content.appendChild(meta);
-  }
-
-  if (ngo.address) {
-    content.appendChild(createEl("p", "card-address", ngo.address));
-  }
-
-  const displayPhone = ngo.phone || (ngo.phoneNumbers && ngo.phoneNumbers[0]) || "";
-  if (displayPhone || ngo.contactEmail) {
-    const parts = [];
-    if (displayPhone) parts.push(`📞 ${displayPhone}`);
-    if (ngo.contactEmail) parts.push(`✉ ${ngo.contactEmail}`);
-    content.appendChild(createEl("p", "card-phone", parts.join("  ·  ")));
-  }
-
-  card.appendChild(content);
-
-  // ── 4. Footer actions region ──────────────────────────────────────────────
-  const actions = createEl("footer", "card-actions");
-
-  const donateBtn = createExternalLink(ngo.donateUrl, "card-action-btn primary", "💚 Donate");
-  if (donateBtn) actions.appendChild(donateBtn);
-
-  const volBtn = createExternalLink(ngo.volunteerUrl, "card-action-btn secondary", "🙌 Volunteer");
-  if (volBtn) actions.appendChild(volBtn);
-
-  const reportBtn = createExternalLink(ngo.annualReportUrl, "card-action-btn ghost", "📄 Report");
-  if (reportBtn) actions.appendChild(reportBtn);
-
-  const webBtn = createExternalLink(ngo.website, "card-action-btn ghost", "🌐 Website");
-  if (webBtn) actions.appendChild(webBtn);
-
-  const mapBtn = createExternalLink(ngo.googleMapsUrl, "card-action-btn ghost", "🗺 Maps");
-  if (mapBtn) actions.appendChild(mapBtn);
-
-  if (ngo.placeId) {
-    const profileParams = new URLSearchParams({ id: ngo.placeId });
-    if (ngo.name) profileParams.set("name", ngo.name);
-    if (ngo.website) profileParams.set("website", ngo.website);
-    if (ngo.address) profileParams.set("address", ngo.address);
-    const profA = createEl("a", "card-action-btn ghost", "📋 Full Profile");
-    profA.href = `/pages/ngo.html?${profileParams}`;
-    actions.appendChild(profA);
-  }
-
-  if (actions.children.length) card.appendChild(actions);
-
-  return card;
-}
+// NGO cards are rendered by ../utils/ngoCard.js
 
 // ─── Progressive enrichment polling ──────────────────────────────────────────
 let _enrichmentPollTimer = null;
@@ -651,7 +355,7 @@ function startEnrichmentPolling(ngos) {
       for (const ngo of changed) {
         const cardEl = ngoGrid.querySelector(`[data-place-id="${CSS.escape(ngo.placeId)}"]`);
         if (!cardEl) continue;
-        const next = buildNgoCard(ngo);
+        const next = buildNgoCard(ngo, { activeCrisisCodes: _activeCrisisCodes });
         if (cardEl.querySelector("details[open]")) next.querySelector("details")?.setAttribute("open", "");
         next.style.animation = "fadeIn 0.4s ease";
         cardEl.replaceWith(next);
@@ -710,6 +414,38 @@ async function fetchCrisisAlerts(lat, lng, query = "") {
   }
 }
 
+function buildCrisisResponseUrl(alert) {
+  const targetLat = alert.lat != null ? alert.lat : _lastCenter?.lat;
+  const targetLng = alert.lng != null ? alert.lng : _lastCenter?.lng;
+  const qs = new URLSearchParams({
+    type: alert.type || "FL",
+    name: alert.name || "Disaster Relief",
+    emoji: alert.emoji || "⚠️",
+    title: alert.title || "Active Disaster Alert",
+    place: alert.locationName || alert.region || "Affected Area",
+    severityLabel: alert.severityLabel || "Active",
+    severityEmoji: alert.severityEmoji || "🟠",
+    color: alert.severityColor || "#b42318",
+    source: alert.source || "Live Feed",
+    rec: alert.recommendation || "",
+    categories: (alert.ngoCategories || []).join(","),
+  });
+  if (targetLat != null && targetLng != null) {
+    qs.set("lat", String(targetLat));
+    qs.set("lng", String(targetLng));
+  }
+  if (alert.distanceKm != null) qs.set("distanceKm", String(alert.distanceKm));
+  if (alert.startDate) qs.set("date", alert.startDate);
+  if (alert.details) qs.set("details", alert.details);
+  if (Array.isArray(alert.metrics) && alert.metrics.length) {
+    qs.set("metrics", alert.metrics.join("||"));
+  }
+  if (Array.isArray(alert.actionChecklist) && alert.actionChecklist.length) {
+    qs.set("checklist", alert.actionChecklist.join("||"));
+  }
+  return `/pages/crisis.html?${qs}`;
+}
+
 function buildCrisisBannerEl(alert) {
   const dateStr = alert.startDate
     ? new Date(alert.startDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
@@ -722,6 +458,12 @@ function buildCrisisBannerEl(alert) {
   header.appendChild(createEl("h3", "crisis-banner-title", `${alert.emoji || "⚠️"} ${alert.title || "Alert"}`));
   header.appendChild(createEl("span", "crisis-severity-badge", `${alert.severityEmoji || ""} ${alert.severityLabel || ""}`));
   banner.appendChild(header);
+
+  const wherePlace = alert.locationName || alert.region || "Affected region";
+  const whereDist = alert.distanceKm != null
+    ? (alert.distanceKm === 0 ? " (At searched location)" : ` (${alert.distanceKm} km from searched location)`)
+    : "";
+  banner.appendChild(createEl("p", "crisis-banner-body", `📍 Where: ${wherePlace}${whereDist}`));
 
   if (Array.isArray(alert.metrics) && alert.metrics.length) {
     const metricsRow = createEl("div", "crisis-metrics-row");
@@ -738,44 +480,11 @@ function buildCrisisBannerEl(alert) {
   rec.appendChild(document.createTextNode(alert.recommendation || ""));
   banner.appendChild(rec);
 
-  if (Array.isArray(alert.actionChecklist) && alert.actionChecklist.length) {
-    const details = createEl("details", "crisis-checklist");
-    details.appendChild(createEl("summary", "", "In-app relief checklist"));
-    const ul = createEl("ul", "crisis-checklist-list");
-    alert.actionChecklist.forEach((item) => ul.appendChild(createEl("li", "", item)));
-    details.appendChild(ul);
-    banner.appendChild(details);
-  }
-
   const footer = createEl("div", "crisis-footer-row");
 
-  const filterBtn = createEl("button", "btn btn-ghost crisis-filter-btn");
-  filterBtn.type = "button";
-  const isThisActive = () => _activeCrisisFilter?.id === alert.id;
-  const syncFilterBtn = () => {
-    const active = isThisActive();
-    filterBtn.textContent = active
-      ? `✓ Showing ${alert.name || "Relief"} NGOs (Reset)`
-      : `🛟 Show Matching ${alert.name || "Relief"} NGOs`;
-    filterBtn.setAttribute("aria-pressed", String(active));
-  };
-  syncFilterBtn();
-  filterBtn.addEventListener("click", () => {
-    _activeCrisisFilter = isThisActive()
-      ? null
-      : { id: alert.id, type: alert.type, categories: alert.ngoCategories || [], label: alert.name };
-    document.querySelectorAll(".crisis-filter-btn").forEach((btn) => {
-      if (btn !== filterBtn) {
-        btn.setAttribute("aria-pressed", "false");
-        btn.textContent = btn.dataset.defaultLabel || btn.textContent;
-      }
-    });
-    syncFilterBtn();
-    applyFilterAndSort();
-    ngoGrid?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  });
-  filterBtn.dataset.defaultLabel = `🛟 Show Matching ${alert.name || "Relief"} NGOs`;
-  footer.appendChild(filterBtn);
+  const reliefLink = createEl("a", "btn btn-primary crisis-filter-btn", `🛟 Find Relief NGOs Around ${wherePlace} →`);
+  reliefLink.href = buildCrisisResponseUrl(alert);
+  footer.appendChild(reliefLink);
 
   const src = createEl("div", "crisis-source");
   src.appendChild(createEl("span", "", `📡 Source: ${alert.source || "Live Feed"}`));
@@ -846,7 +555,6 @@ async function runSearch() {
   clearTimeout(_enrichmentPollTimer);
   _lastResults = null;
   _activeCrisisCodes = [];
-  _activeCrisisFilter = null;
   setStatus("Searching…", "loading");
   resultsSection.hidden = false;
   showSkeletons();
@@ -888,7 +596,7 @@ async function runSearch() {
       empty.appendChild(createEl("p", "", "No NGOs found in this area. Try a larger radius or different location."));
       ngoGrid.appendChild(empty);
     } else {
-      ngos.forEach((ngo) => ngoGrid.appendChild(buildNgoCard(ngo)));
+      ngos.forEach((ngo) => ngoGrid.appendChild(buildNgoCard(ngo, { activeCrisisCodes: _activeCrisisCodes })));
       trustFilterRow.hidden = false;
       if (sortSelect) sortSelect.hidden = false;
       _activeTierFilter = "all";
@@ -919,7 +627,7 @@ async function runSearch() {
             if (!ngo.crisisCapabilities || !ngo.crisisCapabilities.length || !ngo.placeId) return;
             const cardEl = ngoGrid.querySelector(`[data-place-id="${CSS.escape(ngo.placeId)}"]`);
             if (cardEl && (ngo.enrichmentStatus === "success" || ngo.trustScore != null)) {
-              cardEl.replaceWith(buildNgoCard(ngo));
+              cardEl.replaceWith(buildNgoCard(ngo, { activeCrisisCodes: _activeCrisisCodes }));
             }
           });
         }

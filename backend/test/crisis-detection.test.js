@@ -41,7 +41,27 @@ test("crisisService detects local USGS earthquakes and Open-Meteo flood/storm ha
       });
     }
     if (u.includes("gdacs.org")) {
-      return Response.json({ features: [] });
+      return Response.json({
+        features: [
+          {
+            geometry: { coordinates: [78.6, 11.3] },
+            properties: {
+              eventid: 1104121,
+              episodeid: 1,
+              eventtype: "FL",
+              name: "Old Expired Flood",
+              country: "India",
+              alertlevel: "Orange",
+              fromdate: "2026-08-09T01:00:00",
+              todate: "2026-10-07T01:00:00",
+              iscurrent: "false",
+            },
+          },
+        ],
+      });
+    }
+    if (u.includes("bigdatacloud.net")) {
+      return Response.json({ city: "Bengaluru", principalSubdivision: "Karnataka", countryName: "India" });
     }
     if (u.includes("reliefweb.int")) {
       return Response.json({ data: [] });
@@ -55,12 +75,14 @@ test("crisisService detects local USGS earthquakes and Open-Meteo flood/storm ha
   const eq = alerts.find((a) => a.type === "EQ");
   assert.ok(eq);
   assert.equal(eq.source, "USGS Seismic Network");
+  assert.ok(eq.locationName.includes("Bengaluru"));
   assert.ok(eq.metrics.some((m) => m.includes("Magnitude 4.8")));
   assert.ok(Array.isArray(eq.actionChecklist) && eq.actionChecklist.length >= 2);
 
   const fl = alerts.find((a) => a.type === "FL");
   assert.ok(fl);
   assert.equal(fl.source, "Open-Meteo Live Telemetry");
+  assert.equal(fl.locationName, "Bengaluru, Karnataka");
   assert.ok(fl.metrics.some((m) => m.includes("88 mm")));
 
   const tc = alerts.find((a) => a.type === "TC");

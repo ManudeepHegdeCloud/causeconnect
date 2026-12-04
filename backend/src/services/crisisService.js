@@ -112,6 +112,37 @@ function disasterMeta(type) {
   return DISASTER_META[type] || DISASTER_META.default;
 }
 
+/**
+ * Resolve a human-readable city/district/state name from coordinates (free, no key).
+ * Cached for 24h; returns "" cleanly on failure.
+ */
+async function resolvePlaceName(lat, lng) {
+  if (lat == null || lng == null) return "";
+  const key = cacheKey(["rev-place", Math.round(lat * 20) / 20, Math.round(lng * 20) / 20]);
+  const cached = getCached(key);
+  if (cached !== null && cached !== undefined) return cached;
+
+  try {
+    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=en`;
+    const res = await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) return "";
+    const d = await res.json();
+    const parts = [
+      d.city || d.locality || "",
+      d.principalSubdivision || "",
+      d.countryName && d.countryName !== "India" ? d.countryName : "",
+    ].filter(Boolean);
+    const label = [...new Set(parts)].join(", ");
+    setCached(key, label, 24 * 60 * 60 * 1000);
+    return label;
+  } catch {
+    return "";
+  }
+}
+
 // ─── IMD (India Meteorological Department) ────────────────────────────────────
 //
 // IMD provides two tiers of APIs:
@@ -476,34 +507,46 @@ async function fetchGdacs() {
       return [];
     }
     const data = await res.json();
-    // GDACS returns { features: [...] } (GeoJSON FeatureCollection)
-    return (data.features || []).map((f) => {
-      const p = f.properties || {};
-      const coords = f.geometry?.coordinates; // [lng, lat] or null
-      const severityInfo = GDACS_SEVERITY[p.alertlevel] || GDACS_SEVERITY.Green;
-      const meta = disasterMeta(p.eventtype);
+    const activeCutoffMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
 
-      return {
-        id: `gdacs-${p.eventid}-${p.episodeid}`,
-        source: "GDACS",
-        type: p.eventtype || "unknown",
-        name: meta.name,
-        emoji: meta.emoji,
-        title: p.eventname || `${meta.name} in India`,
-        severity: severityInfo.level,
-        severityLabel: p.alertlevel || "Green",
-        severityColor: severityInfo.color,
-        severityEmoji: severityInfo.emoji,
-        lat: coords ? coords[1] : null,
-        lng: coords ? coords[0] : null,
-        country: "India",
-        region: p.country || "India",
-        startDate: p.fromdate || null,
-        url: p.url?.report || `https://www.gdacs.org/report.aspx?eventtype=${p.eventtype}&eventid=${p.eventid}`,
-        recommendation: meta.recommendation,
-        ngoCategories: meta.ngoCategories,
-      };
-    });
+    // GDACS returns { features: [...] } (GeoJSON FeatureCollection)
+    // Filter out stale/expired events (iscurrent === "false" AND ended > 7 days ago)
+    return (data.features || [])
+      .filter((f) => {
+        const p = f.properties || {};
+        if (String(p.iscurrent).toLowerCase() === "true") return true;
+        const endMs = p.todate ? Date.parse(p.todate) : NaN;
+        return Number.isFinite(endMs) && endMs >= activeCutoffMs;
+      })
+      .map((f) => {
+        const p = f.properties || {};
+        const coords = f.geometry?.coordinates; // [lng, lat] or null
+        const severityInfo = GDACS_SEVERITY[p.alertlevel] || GDACS_SEVERITY.Green;
+        const meta = disasterMeta(p.eventtype);
+
+        return {
+          id: `gdacs-${p.eventid}-${p.episodeid}`,
+          source: "GDACS",
+          type: p.eventtype || "unknown",
+          name: meta.name,
+          emoji: meta.emoji,
+          title: p.eventname || p.name || `${meta.name} in India`,
+          severity: severityInfo.level,
+          severityLabel: p.alertlevel || "Green",
+          severityColor: severityInfo.color,
+          severityEmoji: severityInfo.emoji,
+          lat: coords ? Number(coords[1]) : null,
+          lng: coords ? Number(coords[0]) : null,
+          isCurrent: String(p.iscurrent).toLowerCase() === "true",
+          country: "India",
+          region: p.country || "India",
+          startDate: p.fromdate || null,
+          endDate: p.todate || null,
+          url: p.url?.report || `https://www.gdacs.org/report.aspx?eventtype=${p.eventtype}&eventid=${p.eventid}`,
+          recommendation: meta.recommendation,
+          ngoCategories: meta.ngoCategories,
+        };
+      });
   } catch (err) {
     log.warn(`GDACS fetch failed: ${err.message}`);
     return [];
@@ -652,8 +695,28 @@ async function getAlertsNear({ lat, lng, radiusKm = 300, query = "" }) {
     (a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0)
   );
 
-  setCached(key, alerts, CACHE_TTL_MS);
-  return alerts;
+  // Enrich each alert with an exact human-readable locationName ("Where it is")
+  const enrichedAlerts = await Promise.all(
+    alerts.map(async (a) => {
+      let locationName = a.region && a.region !== "India" && a.region !== "Local Forecast" ? a.region : "";
+      if (!locationName && a.lat != null && a.lng != null) {
+        locationName = await resolvePlaceName(a.lat, a.lng);
+      }
+      if (!locationName && a.lat != null && a.lng != null) {
+        locationName = `${a.lat.toFixed(2)}°N, ${a.lng.toFixed(2)}°E`;
+      }
+      if (!locationName) {
+        locationName = a.region || "India";
+      }
+      return {
+        ...a,
+        locationName,
+      };
+    })
+  );
+
+  setCached(key, enrichedAlerts, CACHE_TTL_MS);
+  return enrichedAlerts;
 }
 
 module.exports = { getAlertsNear };

@@ -35,6 +35,20 @@ app.get("/pages/discover.html", (_req, res) => {
   }
 });
 
+app.get("/pages/crisis.html", (_req, res) => {
+  const filePath = path.join(frontendDir, "pages", "crisis.html");
+  try {
+    const html = fs.readFileSync(filePath, "utf8").replace(
+      "{{GOOGLE_MAPS_BROWSER_KEY}}",
+      env.googleMapsBrowserKey
+    );
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(html);
+  } catch (err) {
+    res.status(500).send("Could not load crisis relief page.");
+  }
+});
+
 // Static files for all other assets
 app.use(express.static(frontendDir));
 
