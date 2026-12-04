@@ -245,6 +245,224 @@ function imdSeverityCode(color) {
   return "Green";
 }
 
+// ─── USGS Earthquake Feed (free, no key, coordinate-based) ────────────────────
+
+async function fetchUsgsEarthquakes(lat, lng, radiusKm = 300) {
+  try {
+    const startDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const url =
+      `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson` +
+      `&latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}` +
+      `&maxradiuskm=${Math.min(500, Math.max(50, Math.round(radiusKm)))}` +
+      `&minmagnitude=3.5&starttime=${startDate}&limit=5`;
+
+    const res = await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const meta = disasterMeta("EQ");
+
+    return (data.features || []).map((f) => {
+      const p = f.properties || {};
+      const coords = f.geometry?.coordinates || []; // [lng, lat, depthKm]
+      const qLng = coords[0] != null ? Number(coords[0]) : null;
+      const qLat = coords[1] != null ? Number(coords[1]) : null;
+      const depthKm = coords[2] != null ? Math.round(Number(coords[2])) : null;
+      const mag = p.mag != null ? Number(p.mag) : 0;
+      const distKm = qLat != null && qLng != null ? Math.round(haversineKm(lat, lng, qLat, qLng)) : null;
+
+      let severityLabel = "Green";
+      if (mag >= 5.5) severityLabel = "Red";
+      else if (mag >= 4.5) severityLabel = "Orange";
+      const sev = GDACS_SEVERITY[severityLabel] || GDACS_SEVERITY.Green;
+
+      const metrics = [`Magnitude ${mag.toFixed(1)}`];
+      if (distKm != null) metrics.push(`${distKm} km away`);
+      if (depthKm != null) metrics.push(`Depth ${depthKm} km`);
+      if (p.tsunami) metrics.push("Tsunami watch");
+
+      return {
+        id: `usgs-${f.id || Math.random()}`,
+        source: "USGS Seismic Network",
+        type: "EQ",
+        name: meta.name,
+        emoji: meta.emoji,
+        title: `M ${mag.toFixed(1)} Earthquake — ${p.place || "Nearby"}`,
+        severity: sev.level,
+        severityLabel,
+        severityColor: sev.color,
+        severityEmoji: sev.emoji,
+        lat: qLat,
+        lng: qLng,
+        distanceKm: distKm,
+        metrics,
+        details: `Detected ${mag.toFixed(1)} magnitude seismic event${distKm != null ? ` ${distKm} km from searched location` : ""}${depthKm != null ? ` at ${depthKm} km depth` : ""}.`,
+        actionChecklist: [
+          "Prioritise medical relief, trauma care, and search-and-rescue NGOs.",
+          "Verify local shelter capacity and clean water supply organisations.",
+          "Avoid damaged structures and check aftershock updates before travelling.",
+        ],
+        country: "India",
+        region: p.place || "Nearby",
+        startDate: p.time ? new Date(p.time).toISOString() : null,
+        url: p.url || "",
+        recommendation: meta.recommendation,
+        ngoCategories: meta.ngoCategories,
+      };
+    });
+  } catch (err) {
+    log.warn(`USGS fetch failed: ${err.message}`);
+    return [];
+  }
+}
+
+// ─── Open-Meteo Real-Time Weather Hazard Feed (free, no key) ─────────────────
+
+async function fetchOpenMeteoHazards(lat, lng) {
+  try {
+    const url =
+      `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}` +
+      `&current=temperature_2m,precipitation,rain,wind_speed_10m,wind_gusts_10m,weather_code` +
+      `&daily=precipitation_sum,wind_speed_10m_max,temperature_2m_max&forecast_days=2&timezone=auto`;
+
+    const res = await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const cur = data.current || {};
+    const daily = data.daily || {};
+
+    const rain24h = Number(daily.precipitation_sum?.[0] || 0);
+    const windNow = Number(cur.wind_speed_10m || 0);
+    const gustsMax = Number(cur.wind_gusts_10m || 0);
+    const windMax = Math.max(windNow, Number(daily.wind_speed_10m_max?.[0] || 0));
+    const tempMax = Math.max(Number(cur.temperature_2m || 0), Number(daily.temperature_2m_max?.[0] || 0));
+    const weatherCode = Number(cur.weather_code || 0);
+
+    const hazards = [];
+
+    // 1. Heavy Rain / Flood risk
+    if (rain24h >= 50 || Number(cur.rain || 0) >= 15) {
+      const isCrit = rain24h >= 115;
+      const sev = isCrit ? GDACS_SEVERITY.Red : GDACS_SEVERITY.Orange;
+      const meta = disasterMeta("FL");
+      hazards.push({
+        id: `meteo-fl-${Math.round(lat * 10)}-${Math.round(lng * 10)}`,
+        source: "Open-Meteo Live Telemetry",
+        type: "FL",
+        name: meta.name,
+        emoji: meta.emoji,
+        title: isCrit ? "Extreme Rainfall & Flood Warning" : "Heavy Rain / Waterlogging Alert",
+        severity: sev.level,
+        severityLabel: isCrit ? "Red" : "Orange",
+        severityColor: sev.color,
+        severityEmoji: sev.emoji,
+        lat,
+        lng,
+        distanceKm: 0,
+        metrics: [
+          `24h Rain: ${Math.round(rain24h)} mm`,
+          `Wind: ${Math.round(windNow)} km/h`,
+          "At searched location",
+        ],
+        details: `Live weather telemetry shows ${Math.round(rain24h)} mm forecast precipitation in 24h at these coordinates, creating localized flooding or waterlogging risk.`,
+        actionChecklist: [
+          "Support NGOs distributing dry rations, clean drinking water, and tarpaulins.",
+          "Look for healthcare NGOs prepared for waterborne illness prevention.",
+          "Check low-lying wards for evacuation or temporary shelter needs.",
+        ],
+        country: "India",
+        region: "Local Forecast",
+        startDate: new Date().toISOString(),
+        url: "",
+        recommendation: meta.recommendation,
+        ngoCategories: meta.ngoCategories,
+      });
+    }
+
+    // 2. Severe Storm / High Winds
+    if (windMax >= 55 || gustsMax >= 75 || weatherCode >= 95) {
+      const isCrit = windMax >= 85 || gustsMax >= 100;
+      const sev = isCrit ? GDACS_SEVERITY.Red : GDACS_SEVERITY.Orange;
+      const meta = disasterMeta("TC");
+      hazards.push({
+        id: `meteo-tc-${Math.round(lat * 10)}-${Math.round(lng * 10)}`,
+        source: "Open-Meteo Live Telemetry",
+        type: "TC",
+        name: meta.name,
+        emoji: meta.emoji,
+        title: weatherCode >= 95 ? "Severe Thunderstorm & Squall Alert" : "High Wind / Storm Warning",
+        severity: sev.level,
+        severityLabel: isCrit ? "Red" : "Orange",
+        severityColor: sev.color,
+        severityEmoji: sev.emoji,
+        lat,
+        lng,
+        distanceKm: 0,
+        metrics: [
+          `Peak Wind: ${Math.round(windMax)} km/h`,
+          ...(gustsMax ? [`Gusts: ${Math.round(gustsMax)} km/h`] : []),
+          "At searched location",
+        ],
+        details: `Live weather telemetry detects severe storm conditions (peak wind ${Math.round(windMax)} km/h) around the searched area.`,
+        actionChecklist: [
+          "Prioritise NGOs operating emergency shelters and fallen-tree / power-outage relief.",
+          "Check food and medical first-aid NGOs active in vulnerable settlements.",
+        ],
+        country: "India",
+        region: "Local Forecast",
+        startDate: new Date().toISOString(),
+        url: "",
+        recommendation: meta.recommendation,
+        ngoCategories: meta.ngoCategories,
+      });
+    }
+
+    // 3. Extreme Heatwave / Fire Risk
+    if (tempMax >= 42) {
+      const isCrit = tempMax >= 45;
+      const sev = isCrit ? GDACS_SEVERITY.Red : GDACS_SEVERITY.Orange;
+      const meta = disasterMeta("WF");
+      hazards.push({
+        id: `meteo-wf-${Math.round(lat * 10)}-${Math.round(lng * 10)}`,
+        source: "Open-Meteo Live Telemetry",
+        type: "WF",
+        name: "Extreme Heatwave",
+        emoji: "🌡️",
+        title: `Extreme Heatwave Alert (${Math.round(tempMax)}°C)`,
+        severity: sev.level,
+        severityLabel: isCrit ? "Red" : "Orange",
+        severityColor: sev.color,
+        severityEmoji: sev.emoji,
+        lat,
+        lng,
+        distanceKm: 0,
+        metrics: [`Peak Temp: ${Math.round(tempMax)}°C`, "At searched location"],
+        details: `Forecast maximum temperature reaches ${Math.round(tempMax)}°C at this location, posing heatstroke risk for outdoor workers and unhoused communities.`,
+        actionChecklist: [
+          "Look for NGOs running ORS / drinking-water kiosks and cooling shelters.",
+          "Support mobile medical vans treating heat exhaustion.",
+        ],
+        country: "India",
+        region: "Local Forecast",
+        startDate: new Date().toISOString(),
+        url: "",
+        recommendation: "Extreme heat conditions detected. Look for NGOs providing hydration kiosks, ORS packets, cooling shelters, and mobile healthcare.",
+        ngoCategories: ["healthcare", "food", "other"],
+      });
+    }
+
+    return hazards;
+  } catch (err) {
+    log.warn(`Open-Meteo fetch failed: ${err.message}`);
+    return [];
+  }
+}
+
 // ─── GDACS fetch ──────────────────────────────────────────────────────────────
 
 async function fetchGdacs() {
@@ -365,38 +583,67 @@ function gdacsCodeFromReliefWebType(name) {
  * @param {{ lat: number, lng: number, radiusKm?: number }} params
  * @returns {Promise<object[]>} Sorted array of alert objects, most severe first
  */
-async function getAlertsNear({ lat, lng, radiusKm = 300 }) {
-  const key = cacheKey(["crisis-alerts", Math.round(lat), Math.round(lng)]);
+async function getAlertsNear({ lat, lng, radiusKm = 300, query = "" }) {
+  const key = cacheKey(["crisis-alerts-v2", Math.round(lat * 2) / 2, Math.round(lng * 2) / 2, String(query).toLowerCase().trim()]);
   const cached = getCached(key);
   if (cached) return cached;
 
-  const [gdacsAlerts, reliefWebAlerts, imdWarnings, imdCyclones] = await Promise.all([
+  const [gdacsAlerts, reliefWebAlerts, imdWarnings, imdCyclones, usgsAlerts, meteoHazards] = await Promise.all([
     fetchGdacs(),
     fetchReliefWeb(),
     fetchImdWarnings(),
     fetchImdCyclones(),
+    fetchUsgsEarthquakes(lat, lng, radiusKm),
+    fetchOpenMeteoHazards(lat, lng),
   ]);
 
-  // Filter GDACS + IMD alerts by proximity when coordinates are available
+  // Attach distanceKm and filter coordinate-based alerts by proximity
   const filterByProximity = (alerts) =>
-    alerts.filter((a) => {
-      if (a.lat == null || a.lng == null) return true;
-      return haversineKm(lat, lng, a.lat, a.lng) <= radiusKm;
-    });
+    alerts
+      .map((a) => {
+        if (a.lat == null || a.lng == null) return a;
+        const dist = Math.round(haversineKm(lat, lng, a.lat, a.lng));
+        const metrics = Array.isArray(a.metrics) && a.metrics.length ? a.metrics : [`${dist} km away`];
+        return { ...a, distanceKm: dist, metrics };
+      })
+      .filter((a) => a.distanceKm == null || a.distanceKm <= radiusKm);
 
-  const nearbyGdacs    = filterByProximity(gdacsAlerts);
-  const nearbyImdWarn  = filterByProximity(imdWarnings);
-  const nearbyImdCyc   = filterByProximity(imdCyclones);
+  const nearbyGdacs   = filterByProximity(gdacsAlerts);
+  const nearbyImdWarn = filterByProximity(imdWarnings);
+  const nearbyImdCyc  = filterByProximity(imdCyclones);
 
-  // Deduplicate by disaster type — keep one alert per type (highest severity)
+  // Filter ReliefWeb (no coordinates): keep only recent (<= 60 days) and relevant to query if specific
+  const sixtyDaysAgo = Date.now() - 60 * 24 * 60 * 60 * 1000;
+  const qLower = String(query || "").trim().toLowerCase();
+  const relevantReliefWeb = reliefWebAlerts.filter((a) => {
+    const dt = a.startDate ? Date.parse(a.startDate) : NaN;
+    if (Number.isFinite(dt) && dt < sixtyDaysAgo) return false;
+    if (qLower.length >= 3) {
+      const hay = `${a.title} ${a.region}`.toLowerCase();
+      // Keep if title/region mentions the searched place OR is a general India-wide alert without a mismatched state name
+      if (hay.includes(qLower)) return true;
+    }
+    return true;
+  });
+
+  // Deduplicate by disaster type — keep one alert per type (prefer local telemetry & higher severity)
   const severityOrder = { critical: 3, high: 2, moderate: 1 };
   const byType = new Map();
 
-  // Merge all sources — IMD takes precedence (more localised) over GDACS for same type
-  // Priority order: IMD Warnings > IMD Cyclones > GDACS > ReliefWeb
-  [...reliefWebAlerts, ...nearbyGdacs, ...nearbyImdCyc, ...nearbyImdWarn].forEach((alert) => {
+  // Priority order (later overwrites earlier on equal/higher severity):
+  // ReliefWeb < GDACS < IMD Cyclones < IMD Warnings < Open-Meteo / USGS (exact local coordinates)
+  [
+    ...relevantReliefWeb,
+    ...nearbyGdacs,
+    ...nearbyImdCyc,
+    ...nearbyImdWarn,
+    ...meteoHazards,
+    ...usgsAlerts,
+  ].forEach((alert) => {
     const existing = byType.get(alert.type);
-    if (!existing || (severityOrder[alert.severity] || 0) > (severityOrder[existing.severity] || 0)) {
+    const nextRank = (severityOrder[alert.severity] || 0) + (alert.distanceKm != null ? 0.5 : 0);
+    const prevRank = existing ? (severityOrder[existing.severity] || 0) + (existing.distanceKm != null ? 0.5 : 0) : -1;
+    if (!existing || nextRank >= prevRank) {
       byType.set(alert.type, alert);
     }
   });

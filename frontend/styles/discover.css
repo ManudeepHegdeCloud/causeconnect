@@ -420,3 +420,60 @@
 }
 
 .crisis-toggle:hover { color: var(--ink); }
+
+.crisis-metrics-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.crisis-metric-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--crisis-color, #b42318) 12%, #fff);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--crisis-color, #b42318) 25%, transparent);
+}
+
+.crisis-checklist {
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+
+.crisis-checklist summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.crisis-checklist-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  display: grid;
+  gap: 4px;
+}
+
+.crisis-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.crisis-filter-btn {
+  font-size: 0.84rem;
+  padding: 6px 12px;
+}
+
+.crisis-filter-btn[aria-pressed="true"] {
+  background: var(--green-700, #15803d);
+  color: #fff;
+  border-color: transparent;
+}

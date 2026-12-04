@@ -112,6 +112,7 @@ const state = {
 };
 
 let _activeCrisisCodes = [];
+let _activeCrisisFilter = null;
 let _lastResults = null;
 let _lastCenter  = null;
 let _activeTierFilter = "all";
@@ -181,6 +182,16 @@ function applyFilterAndSort() {
 
   if (_activeTierFilter !== "all") {
     ngos = ngos.filter((n) => getEffectiveTier(n) === _activeTierFilter);
+  }
+
+  if (_activeCrisisFilter) {
+    const targetType = _activeCrisisFilter.type;
+    const targetCats = new Set(_activeCrisisFilter.categories || []);
+    ngos = ngos.filter((n) => {
+      const caps = Array.isArray(n.crisisCapabilities) ? n.crisisCapabilities : [];
+      const causes = Array.isArray(n.causes) ? n.causes : (Array.isArray(n.categories) ? n.categories : []);
+      return caps.includes(targetType) || causes.some((c) => targetCats.has(c) || c === "disaster_relief");
+    });
   }
 
   const sortVal = sortSelect ? sortSelect.value : "distance";
@@ -712,18 +723,66 @@ function buildCrisisBannerEl(alert) {
   header.appendChild(createEl("span", "crisis-severity-badge", `${alert.severityEmoji || ""} ${alert.severityLabel || ""}`));
   banner.appendChild(header);
 
+  if (Array.isArray(alert.metrics) && alert.metrics.length) {
+    const metricsRow = createEl("div", "crisis-metrics-row");
+    alert.metrics.forEach((m) => metricsRow.appendChild(createEl("span", "crisis-metric-pill", String(m))));
+    banner.appendChild(metricsRow);
+  }
+
+  if (alert.details) {
+    banner.appendChild(createEl("p", "crisis-banner-body", alert.details));
+  }
+
   const rec = createEl("p", "crisis-banner-rec");
-  rec.appendChild(createEl("strong", "", "What to look for: "));
+  rec.appendChild(createEl("strong", "", "Relief guidance: "));
   rec.appendChild(document.createTextNode(alert.recommendation || ""));
   banner.appendChild(rec);
 
-  const src = createEl("div", "crisis-source");
-  src.appendChild(createEl("span", "", `📡 Source: ${alert.source || "GDACS"}`));
-  if (dateStr) src.appendChild(createEl("span", "", `· ${dateStr}`));
-  const link = createExternalLink(alert.url, "", "View full alert ↗");
-  if (link) src.appendChild(link);
-  banner.appendChild(src);
+  if (Array.isArray(alert.actionChecklist) && alert.actionChecklist.length) {
+    const details = createEl("details", "crisis-checklist");
+    details.appendChild(createEl("summary", "", "In-app relief checklist"));
+    const ul = createEl("ul", "crisis-checklist-list");
+    alert.actionChecklist.forEach((item) => ul.appendChild(createEl("li", "", item)));
+    details.appendChild(ul);
+    banner.appendChild(details);
+  }
 
+  const footer = createEl("div", "crisis-footer-row");
+
+  const filterBtn = createEl("button", "btn btn-ghost crisis-filter-btn");
+  filterBtn.type = "button";
+  const isThisActive = () => _activeCrisisFilter?.id === alert.id;
+  const syncFilterBtn = () => {
+    const active = isThisActive();
+    filterBtn.textContent = active
+      ? `✓ Showing ${alert.name || "Relief"} NGOs (Reset)`
+      : `🛟 Show Matching ${alert.name || "Relief"} NGOs`;
+    filterBtn.setAttribute("aria-pressed", String(active));
+  };
+  syncFilterBtn();
+  filterBtn.addEventListener("click", () => {
+    _activeCrisisFilter = isThisActive()
+      ? null
+      : { id: alert.id, type: alert.type, categories: alert.ngoCategories || [], label: alert.name };
+    document.querySelectorAll(".crisis-filter-btn").forEach((btn) => {
+      if (btn !== filterBtn) {
+        btn.setAttribute("aria-pressed", "false");
+        btn.textContent = btn.dataset.defaultLabel || btn.textContent;
+      }
+    });
+    syncFilterBtn();
+    applyFilterAndSort();
+    ngoGrid?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+  filterBtn.dataset.defaultLabel = `🛟 Show Matching ${alert.name || "Relief"} NGOs`;
+  footer.appendChild(filterBtn);
+
+  const src = createEl("div", "crisis-source");
+  src.appendChild(createEl("span", "", `📡 Source: ${alert.source || "Live Feed"}`));
+  if (dateStr) src.appendChild(createEl("span", "", `· ${dateStr}`));
+  footer.appendChild(src);
+
+  banner.appendChild(footer);
   return banner;
 }
 
@@ -787,6 +846,7 @@ async function runSearch() {
   clearTimeout(_enrichmentPollTimer);
   _lastResults = null;
   _activeCrisisCodes = [];
+  _activeCrisisFilter = null;
   setStatus("Searching…", "loading");
   resultsSection.hidden = false;
   showSkeletons();
