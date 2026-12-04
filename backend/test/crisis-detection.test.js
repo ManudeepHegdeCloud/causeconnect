@@ -24,21 +24,27 @@ test("crisisService detects local USGS earthquakes and Open-Meteo flood/storm ha
       });
     }
     if (u.includes("api.open-meteo.com")) {
-      return Response.json({
-        current: {
-          temperature_2m: 29,
-          precipitation: 18,
-          rain: 18,
-          wind_speed_10m: 62,
-          wind_gusts_10m: 82,
-          weather_code: 95,
+      return Response.json([
+        {
+          current: {
+            temperature_2m: 29,
+            precipitation: 18,
+            rain: 18,
+            wind_speed_10m: 62,
+            wind_gusts_10m: 82,
+            weather_code: 95,
+          },
+          daily: {
+            precipitation_sum: [88, 12],
+            wind_speed_10m_max: [65, 30],
+            temperature_2m_max: [31, 30],
+          },
         },
-        daily: {
-          precipitation_sum: [88, 12],
-          wind_speed_10m_max: [65, 30],
-          temperature_2m_max: [31, 30],
+        {
+          current: { temperature_2m: 26, precipitation: 0, rain: 0, wind_speed_10m: 12, weather_code: 1 },
+          daily: { precipitation_sum: [0, 0], wind_speed_10m_max: [15, 14], temperature_2m_max: [28, 28] },
         },
-      });
+      ]);
     }
     if (u.includes("gdacs.org")) {
       return Response.json({

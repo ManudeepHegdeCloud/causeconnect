@@ -405,7 +405,7 @@ function placeMarkers(ngos, center) {
 async function fetchCrisisAlerts(lat, lng, query = "") {
   try {
     const qParam = query ? `&query=${encodeURIComponent(query)}` : "";
-    const res = await fetch(`/api/crisis/alerts?lat=${lat}&lng=${lng}&radius=300${qParam}`);
+    const res = await fetch(`/api/crisis/alerts?lat=${lat}&lng=${lng}&radius=450${qParam}`);
     if (!res.ok) return [];
     const data = await res.json();
     return data.alerts || [];
@@ -497,7 +497,15 @@ function buildCrisisBannerEl(alert) {
 
 function renderCrisisAlerts(alerts, container) {
   container.innerHTML = "";
-  if (!alerts.length) return;
+  if (!alerts.length) {
+    const clear = createEl(
+      "p",
+      "crisis-clear-status",
+      "🛡 Live regional monitor (450 km / state-wide): No active flood, cyclone, heatwave, or earthquake alerts right now."
+    );
+    container.appendChild(clear);
+    return;
+  }
 
   const header = createEl("button", "crisis-toggle");
   header.type = "button";

@@ -127,6 +127,12 @@
   color: var(--green-900);
 }
 
+.radius-row .filters,
+.category-row .filters,
+.results-controls .filters {
+  margin-top: 0;
+}
+
 /* Category row */
 .category-row {
   display: flex;
@@ -171,19 +177,21 @@
 
 .results-header {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
   margin-bottom: 20px;
-  flex-wrap: wrap;
 }
 
-/* Right-side controls block (sort + map btn) */
+/* Horizontal controls toolbar (filter chips on left, sort + map btn on right) */
 .results-controls {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
 }
 
 /* Trust tier filter row */
@@ -192,6 +200,7 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  margin-right: auto;
 }
 
 /* Tier-coloured pressed state for filter chips */
@@ -476,4 +485,15 @@
   background: var(--green-700, #15803d);
   color: #fff;
   border-color: transparent;
+}
+
+.crisis-clear-status {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  font-size: 0.85rem;
+  font-weight: 600;
 }

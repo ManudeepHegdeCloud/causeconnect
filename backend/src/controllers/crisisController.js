@@ -21,7 +21,7 @@ function parseCoordinate(value, label, validator) {
 async function getAlerts(req, res) {
   const lat = parseCoordinate(req.query.lat, "latitude", isValidLatitude);
   const lng = parseCoordinate(req.query.lng, "longitude", isValidLongitude);
-  const radiusKm = Math.min(Number(req.query.radius) || 300, 500);
+  const radiusKm = Math.min(Number(req.query.radius) || 450, 600);
   const query = req.query.query || req.query.location || "";
 
   const alerts = await getAlertsNear({ lat, lng, radiusKm, query });

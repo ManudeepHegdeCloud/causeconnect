@@ -350,11 +350,175 @@ async function fetchUsgsEarthquakes(lat, lng, radiusKm = 300) {
 }
 
 // ─── Open-Meteo Real-Time Weather Hazard Feed (free, no key) ─────────────────
+// Scans the searched coordinate PLUS nearby regional/state monitoring hubs in one batch call
+// so searches in e.g. Bengaluru cover the entire state of Karnataka (Coastal, Malnad, North, South).
 
-async function fetchOpenMeteoHazards(lat, lng) {
+const REGIONAL_WEATHER_HUBS = [
+  { name: "Bengaluru, Karnataka", lat: 12.9716, lng: 77.5946 },
+  { name: "Mangaluru, Karnataka", lat: 12.9141, lng: 74.8560 },
+  { name: "Kodagu, Karnataka", lat: 12.4244, lng: 75.7382 },
+  { name: "Shivamogga, Karnataka", lat: 13.9299, lng: 75.5681 },
+  { name: "Karwar, Karnataka", lat: 14.8136, lng: 74.1297 },
+  { name: "Belagavi, Karnataka", lat: 15.8497, lng: 74.4977 },
+  { name: "Kalaburagi, Karnataka", lat: 17.3297, lng: 76.8343 },
+  { name: "Ballari, Karnataka", lat: 15.1394, lng: 76.9214 },
+  { name: "Mysuru, Karnataka", lat: 12.2958, lng: 76.6394 },
+  { name: "Chennai, Tamil Nadu", lat: 13.0827, lng: 80.2707 },
+  { name: "Kochi, Kerala", lat: 9.9312, lng: 76.2673 },
+  { name: "Wayanad, Kerala", lat: 11.6854, lng: 76.1320 },
+  { name: "Hyderabad, Telangana", lat: 17.3850, lng: 78.4867 },
+  { name: "Visakhapatnam, Andhra Pradesh", lat: 17.6868, lng: 83.2185 },
+  { name: "Mumbai, Maharashtra", lat: 19.0760, lng: 72.8777 },
+  { name: "Pune, Maharashtra", lat: 18.5204, lng: 73.8567 },
+  { name: "Panaji, Goa", lat: 15.4909, lng: 73.8278 },
+  { name: "Delhi NCR", lat: 28.6139, lng: 77.2090 },
+  { name: "Kolkata, West Bengal", lat: 22.5726, lng: 88.3639 },
+  { name: "Guwahati, Assam", lat: 26.1445, lng: 91.7362 },
+  { name: "Bhubaneswar, Odisha", lat: 20.2961, lng: 85.8245 },
+];
+
+function evaluateWeatherPoint(pointData, pointMeta, searchLat, searchLng) {
+  const cur = pointData?.current || {};
+  const daily = pointData?.daily || {};
+
+  const rain24h = Number(daily.precipitation_sum?.[0] || 0);
+  const windNow = Number(cur.wind_speed_10m || 0);
+  const gustsMax = Number(cur.wind_gusts_10m || 0);
+  const windMax = Math.max(windNow, Number(daily.wind_speed_10m_max?.[0] || 0));
+  const tempMax = Math.max(Number(cur.temperature_2m || 0), Number(daily.temperature_2m_max?.[0] || 0));
+  const weatherCode = Number(cur.weather_code || 0);
+
+  const distKm = pointMeta.isSearchPoint
+    ? 0
+    : Math.round(haversineKm(searchLat, searchLng, pointMeta.lat, pointMeta.lng));
+  const distMetric = distKm === 0 ? "At searched location" : `${distKm} km away`;
+  const placeLabel = pointMeta.label || "";
+  const hazards = [];
+
+  if (rain24h >= 50 || Number(cur.rain || 0) >= 15) {
+    const isCrit = rain24h >= 115;
+    const sev = isCrit ? GDACS_SEVERITY.Red : GDACS_SEVERITY.Orange;
+    const meta = disasterMeta("FL");
+    hazards.push({
+      id: `meteo-fl-${Math.round(pointMeta.lat * 10)}-${Math.round(pointMeta.lng * 10)}`,
+      source: "Open-Meteo Live Telemetry",
+      type: "FL",
+      name: meta.name,
+      emoji: meta.emoji,
+      title: isCrit ? "Extreme Rainfall & Flood Warning" : "Heavy Rain / Waterlogging Alert",
+      severity: sev.level,
+      severityLabel: isCrit ? "Red" : "Orange",
+      severityColor: sev.color,
+      severityEmoji: sev.emoji,
+      lat: pointMeta.lat,
+      lng: pointMeta.lng,
+      distanceKm: distKm,
+      metrics: [`24h Rain: ${Math.round(rain24h)} mm`, `Wind: ${Math.round(windNow)} km/h`, distMetric],
+      details: `Live weather telemetry shows ${Math.round(rain24h)} mm forecast precipitation in 24h${placeLabel ? ` in ${placeLabel}` : ""}, creating localized flooding or waterlogging risk.`,
+      actionChecklist: [
+        "Support NGOs distributing dry rations, clean drinking water, and tarpaulins.",
+        "Look for healthcare NGOs prepared for waterborne illness prevention.",
+        "Check low-lying wards for evacuation or temporary shelter needs.",
+      ],
+      country: "India",
+      region: placeLabel || "Local Forecast",
+      startDate: new Date().toISOString(),
+      url: "",
+      recommendation: meta.recommendation,
+      ngoCategories: meta.ngoCategories,
+    });
+  }
+
+  if (windMax >= 55 || gustsMax >= 75 || weatherCode >= 95) {
+    const isCrit = windMax >= 85 || gustsMax >= 100;
+    const sev = isCrit ? GDACS_SEVERITY.Red : GDACS_SEVERITY.Orange;
+    const meta = disasterMeta("TC");
+    hazards.push({
+      id: `meteo-tc-${Math.round(pointMeta.lat * 10)}-${Math.round(pointMeta.lng * 10)}`,
+      source: "Open-Meteo Live Telemetry",
+      type: "TC",
+      name: meta.name,
+      emoji: meta.emoji,
+      title: weatherCode >= 95 ? "Severe Thunderstorm & Squall Alert" : "High Wind / Storm Warning",
+      severity: sev.level,
+      severityLabel: isCrit ? "Red" : "Orange",
+      severityColor: sev.color,
+      severityEmoji: sev.emoji,
+      lat: pointMeta.lat,
+      lng: pointMeta.lng,
+      distanceKm: distKm,
+      metrics: [
+        `Peak Wind: ${Math.round(windMax)} km/h`,
+        ...(gustsMax ? [`Gusts: ${Math.round(gustsMax)} km/h`] : []),
+        distMetric,
+      ],
+      details: `Live weather telemetry detects severe storm conditions (peak wind ${Math.round(windMax)} km/h)${placeLabel ? ` around ${placeLabel}` : ""}.`,
+      actionChecklist: [
+        "Prioritise NGOs operating emergency shelters and fallen-tree / power-outage relief.",
+        "Check food and medical first-aid NGOs active in vulnerable settlements.",
+      ],
+      country: "India",
+      region: placeLabel || "Local Forecast",
+      startDate: new Date().toISOString(),
+      url: "",
+      recommendation: meta.recommendation,
+      ngoCategories: meta.ngoCategories,
+    });
+  }
+
+  if (tempMax >= 42) {
+    const isCrit = tempMax >= 45;
+    const sev = isCrit ? GDACS_SEVERITY.Red : GDACS_SEVERITY.Orange;
+    hazards.push({
+      id: `meteo-wf-${Math.round(pointMeta.lat * 10)}-${Math.round(pointMeta.lng * 10)}`,
+      source: "Open-Meteo Live Telemetry",
+      type: "WF",
+      name: "Extreme Heatwave",
+      emoji: "🌡️",
+      title: `Extreme Heatwave Alert (${Math.round(tempMax)}°C)`,
+      severity: sev.level,
+      severityLabel: isCrit ? "Red" : "Orange",
+      severityColor: sev.color,
+      severityEmoji: sev.emoji,
+      lat: pointMeta.lat,
+      lng: pointMeta.lng,
+      distanceKm: distKm,
+      metrics: [`Peak Temp: ${Math.round(tempMax)}°C`, distMetric],
+      details: `Forecast maximum temperature reaches ${Math.round(tempMax)}°C${placeLabel ? ` in ${placeLabel}` : ""}, posing heatstroke risk for outdoor workers and unhoused communities.`,
+      actionChecklist: [
+        "Look for NGOs running ORS / drinking-water kiosks and cooling shelters.",
+        "Support mobile medical vans treating heat exhaustion.",
+      ],
+      country: "India",
+      region: placeLabel || "Local Forecast",
+      startDate: new Date().toISOString(),
+      url: "",
+      recommendation: "Extreme heat conditions detected. Look for NGOs providing hydration kiosks, ORS packets, cooling shelters, and mobile healthcare.",
+      ngoCategories: ["healthcare", "food", "other"],
+    });
+  }
+
+  return hazards;
+}
+
+async function fetchOpenMeteoHazards(lat, lng, radiusKm = 450) {
   try {
+    const nearbyHubs = REGIONAL_WEATHER_HUBS
+      .filter((h) => haversineKm(lat, lng, h.lat, h.lng) <= Math.max(radiusKm, 450))
+      .slice(0, 10);
+
+    const points = [
+      { lat, lng, label: "", isSearchPoint: true },
+      ...nearbyHubs
+        .filter((h) => haversineKm(lat, lng, h.lat, h.lng) > 15)
+        .map((h) => ({ lat: h.lat, lng: h.lng, label: h.name, isSearchPoint: false })),
+    ];
+
+    const lats = points.map((p) => p.lat.toFixed(4)).join(",");
+    const lngs = points.map((p) => p.lng.toFixed(4)).join(",");
+
     const url =
-      `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}` +
+      `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lngs}` +
       `&current=temperature_2m,precipitation,rain,wind_speed_10m,wind_gusts_10m,weather_code` +
       `&daily=precipitation_sum,wind_speed_10m_max,temperature_2m_max&forecast_days=2&timezone=auto`;
 
@@ -363,131 +527,16 @@ async function fetchOpenMeteoHazards(lat, lng) {
       signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) return [];
-    const data = await res.json();
-    const cur = data.current || {};
-    const daily = data.daily || {};
+    const raw = await res.json();
+    const list = Array.isArray(raw) ? raw : [raw];
 
-    const rain24h = Number(daily.precipitation_sum?.[0] || 0);
-    const windNow = Number(cur.wind_speed_10m || 0);
-    const gustsMax = Number(cur.wind_gusts_10m || 0);
-    const windMax = Math.max(windNow, Number(daily.wind_speed_10m_max?.[0] || 0));
-    const tempMax = Math.max(Number(cur.temperature_2m || 0), Number(daily.temperature_2m_max?.[0] || 0));
-    const weatherCode = Number(cur.weather_code || 0);
-
-    const hazards = [];
-
-    // 1. Heavy Rain / Flood risk
-    if (rain24h >= 50 || Number(cur.rain || 0) >= 15) {
-      const isCrit = rain24h >= 115;
-      const sev = isCrit ? GDACS_SEVERITY.Red : GDACS_SEVERITY.Orange;
-      const meta = disasterMeta("FL");
-      hazards.push({
-        id: `meteo-fl-${Math.round(lat * 10)}-${Math.round(lng * 10)}`,
-        source: "Open-Meteo Live Telemetry",
-        type: "FL",
-        name: meta.name,
-        emoji: meta.emoji,
-        title: isCrit ? "Extreme Rainfall & Flood Warning" : "Heavy Rain / Waterlogging Alert",
-        severity: sev.level,
-        severityLabel: isCrit ? "Red" : "Orange",
-        severityColor: sev.color,
-        severityEmoji: sev.emoji,
-        lat,
-        lng,
-        distanceKm: 0,
-        metrics: [
-          `24h Rain: ${Math.round(rain24h)} mm`,
-          `Wind: ${Math.round(windNow)} km/h`,
-          "At searched location",
-        ],
-        details: `Live weather telemetry shows ${Math.round(rain24h)} mm forecast precipitation in 24h at these coordinates, creating localized flooding or waterlogging risk.`,
-        actionChecklist: [
-          "Support NGOs distributing dry rations, clean drinking water, and tarpaulins.",
-          "Look for healthcare NGOs prepared for waterborne illness prevention.",
-          "Check low-lying wards for evacuation or temporary shelter needs.",
-        ],
-        country: "India",
-        region: "Local Forecast",
-        startDate: new Date().toISOString(),
-        url: "",
-        recommendation: meta.recommendation,
-        ngoCategories: meta.ngoCategories,
-      });
-    }
-
-    // 2. Severe Storm / High Winds
-    if (windMax >= 55 || gustsMax >= 75 || weatherCode >= 95) {
-      const isCrit = windMax >= 85 || gustsMax >= 100;
-      const sev = isCrit ? GDACS_SEVERITY.Red : GDACS_SEVERITY.Orange;
-      const meta = disasterMeta("TC");
-      hazards.push({
-        id: `meteo-tc-${Math.round(lat * 10)}-${Math.round(lng * 10)}`,
-        source: "Open-Meteo Live Telemetry",
-        type: "TC",
-        name: meta.name,
-        emoji: meta.emoji,
-        title: weatherCode >= 95 ? "Severe Thunderstorm & Squall Alert" : "High Wind / Storm Warning",
-        severity: sev.level,
-        severityLabel: isCrit ? "Red" : "Orange",
-        severityColor: sev.color,
-        severityEmoji: sev.emoji,
-        lat,
-        lng,
-        distanceKm: 0,
-        metrics: [
-          `Peak Wind: ${Math.round(windMax)} km/h`,
-          ...(gustsMax ? [`Gusts: ${Math.round(gustsMax)} km/h`] : []),
-          "At searched location",
-        ],
-        details: `Live weather telemetry detects severe storm conditions (peak wind ${Math.round(windMax)} km/h) around the searched area.`,
-        actionChecklist: [
-          "Prioritise NGOs operating emergency shelters and fallen-tree / power-outage relief.",
-          "Check food and medical first-aid NGOs active in vulnerable settlements.",
-        ],
-        country: "India",
-        region: "Local Forecast",
-        startDate: new Date().toISOString(),
-        url: "",
-        recommendation: meta.recommendation,
-        ngoCategories: meta.ngoCategories,
-      });
-    }
-
-    // 3. Extreme Heatwave / Fire Risk
-    if (tempMax >= 42) {
-      const isCrit = tempMax >= 45;
-      const sev = isCrit ? GDACS_SEVERITY.Red : GDACS_SEVERITY.Orange;
-      const meta = disasterMeta("WF");
-      hazards.push({
-        id: `meteo-wf-${Math.round(lat * 10)}-${Math.round(lng * 10)}`,
-        source: "Open-Meteo Live Telemetry",
-        type: "WF",
-        name: "Extreme Heatwave",
-        emoji: "🌡️",
-        title: `Extreme Heatwave Alert (${Math.round(tempMax)}°C)`,
-        severity: sev.level,
-        severityLabel: isCrit ? "Red" : "Orange",
-        severityColor: sev.color,
-        severityEmoji: sev.emoji,
-        lat,
-        lng,
-        distanceKm: 0,
-        metrics: [`Peak Temp: ${Math.round(tempMax)}°C`, "At searched location"],
-        details: `Forecast maximum temperature reaches ${Math.round(tempMax)}°C at this location, posing heatstroke risk for outdoor workers and unhoused communities.`,
-        actionChecklist: [
-          "Look for NGOs running ORS / drinking-water kiosks and cooling shelters.",
-          "Support mobile medical vans treating heat exhaustion.",
-        ],
-        country: "India",
-        region: "Local Forecast",
-        startDate: new Date().toISOString(),
-        url: "",
-        recommendation: "Extreme heat conditions detected. Look for NGOs providing hydration kiosks, ORS packets, cooling shelters, and mobile healthcare.",
-        ngoCategories: ["healthcare", "food", "other"],
-      });
-    }
-
-    return hazards;
+    const allHazards = [];
+    list.forEach((item, idx) => {
+      const meta = points[idx];
+      if (!meta) return;
+      allHazards.push(...evaluateWeatherPoint(item, meta, lat, lng));
+    });
+    return allHazards;
   } catch (err) {
     log.warn(`Open-Meteo fetch failed: ${err.message}`);
     return [];
@@ -630,8 +679,8 @@ function gdacsCodeFromReliefWebType(name) {
  * @param {{ lat: number, lng: number, radiusKm?: number }} params
  * @returns {Promise<object[]>} Sorted array of alert objects, most severe first
  */
-async function getAlertsNear({ lat, lng, radiusKm = 300, query = "" }) {
-  const key = cacheKey(["crisis-alerts-v2", Math.round(lat * 2) / 2, Math.round(lng * 2) / 2, String(query).toLowerCase().trim()]);
+async function getAlertsNear({ lat, lng, radiusKm = 450, query = "" }) {
+  const key = cacheKey(["crisis-alerts-v3", Math.round(lat * 2) / 2, Math.round(lng * 2) / 2, String(query).toLowerCase().trim()]);
   const cached = getCached(key);
   if (cached) return cached;
 
@@ -641,7 +690,7 @@ async function getAlertsNear({ lat, lng, radiusKm = 300, query = "" }) {
     fetchImdWarnings(),
     fetchImdCyclones(),
     fetchUsgsEarthquakes(lat, lng, radiusKm),
-    fetchOpenMeteoHazards(lat, lng),
+    fetchOpenMeteoHazards(lat, lng, radiusKm),
   ]);
 
   // Attach distanceKm and filter coordinate-based alerts by proximity
