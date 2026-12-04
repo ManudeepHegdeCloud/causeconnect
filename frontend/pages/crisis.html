@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/styles/main.css">
     <link rel="stylesheet" href="/styles/discover.css">
     <link rel="stylesheet" href="/styles/ngo-card.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
   </head>
   <body>
@@ -66,14 +67,14 @@
               <input id="relief-only-toggle" type="checkbox" checked>
               <span>Prioritise relief-capable NGOs</span>
             </label>
-            <button id="crisis-map-toggle" type="button" class="btn btn-ghost map-toggle-btn">🗺 Show map</button>
+            <button id="crisis-map-toggle" type="button" class="btn btn-ghost map-toggle-btn">🗺 Hide map</button>
           </div>
         </div>
 
         <div id="crisis-status" class="search-status" role="status" aria-live="polite" style="margin-bottom:14px"></div>
 
-        <div id="crisis-map-container" class="map-container" hidden>
-          <div id="crisis-map" class="map" role="region" aria-label="Map of affected area and nearby NGOs"></div>
+        <div id="crisis-map-container" class="map-container">
+          <div id="map" role="region" aria-label="Map of affected area and nearby NGOs"></div>
         </div>
 
         <div id="crisis-ngo-grid" class="ngo-grid"></div>
@@ -82,12 +83,7 @@
 
     <footer class="site-footer" data-footer></footer>
 
-    <script>
-      (g=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({
-        key: "{{GOOGLE_MAPS_BROWSER_KEY}}",
-        v: "weekly"
-      });
-    </script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script type="module" src="/js/pages/crisis.js"></script>
   </body>
 </html>

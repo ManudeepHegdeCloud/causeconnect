@@ -22,7 +22,7 @@ const log = createLogger("crisis");
 
 const GDACS_URL = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?country=IND";
 
-const RELIEFWEB_URL = "https://api.reliefweb.int/v1/disasters";
+const RELIEFWEB_URL = "https://api.reliefweb.int/v2/disasters";
 
 const RELIEFWEB_BODY = JSON.stringify({
   appname: "trustaid",
@@ -507,13 +507,15 @@ async function fetchGdacs() {
       return [];
     }
     const data = await res.json();
-    const activeCutoffMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const activeCutoffMs = Date.now() - 48 * 60 * 60 * 1000;
 
     // GDACS returns { features: [...] } (GeoJSON FeatureCollection)
-    // Filter out stale/expired events (iscurrent === "false" AND ended > 7 days ago)
+    // Only keep truly active India events (iscurrent === "true" or ended within last 48h)
     return (data.features || [])
       .filter((f) => {
         const p = f.properties || {};
+        const country = String(p.country || "").toLowerCase();
+        if (country && !country.includes("india")) return false;
         if (String(p.iscurrent).toLowerCase() === "true") return true;
         const endMs = p.todate ? Date.parse(p.todate) : NaN;
         return Number.isFinite(endMs) && endMs >= activeCutoffMs;
@@ -556,8 +558,10 @@ async function fetchGdacs() {
 // ─── ReliefWeb fetch ──────────────────────────────────────────────────────────
 
 async function fetchReliefWeb() {
+  const appname = (process.env.RELIEFWEB_APPNAME || "").trim();
+  if (!appname) return [];
   try {
-    const res = await fetch(RELIEFWEB_URL, {
+    const res = await fetch(`${RELIEFWEB_URL}?appname=${encodeURIComponent(appname)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: RELIEFWEB_BODY,
@@ -655,18 +659,15 @@ async function getAlertsNear({ lat, lng, radiusKm = 300, query = "" }) {
   const nearbyImdWarn = filterByProximity(imdWarnings);
   const nearbyImdCyc  = filterByProximity(imdCyclones);
 
-  // Filter ReliefWeb (no coordinates): keep only recent (<= 60 days) and relevant to query if specific
-  const sixtyDaysAgo = Date.now() - 60 * 24 * 60 * 60 * 1000;
+  // Filter ReliefWeb (no coordinates): only include if recent (<= 30 days) AND specifically matches the searched region
+  const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
   const qLower = String(query || "").trim().toLowerCase();
   const relevantReliefWeb = reliefWebAlerts.filter((a) => {
     const dt = a.startDate ? Date.parse(a.startDate) : NaN;
-    if (Number.isFinite(dt) && dt < sixtyDaysAgo) return false;
-    if (qLower.length >= 3) {
-      const hay = `${a.title} ${a.region}`.toLowerCase();
-      // Keep if title/region mentions the searched place OR is a general India-wide alert without a mismatched state name
-      if (hay.includes(qLower)) return true;
-    }
-    return true;
+    if (Number.isFinite(dt) && dt < thirtyDaysAgo) return false;
+    if (!qLower || qLower.length < 3) return false;
+    const hay = `${a.title} ${a.region}`.toLowerCase();
+    return hay.includes(qLower);
   });
 
   // Deduplicate by disaster type — keep one alert per type (prefer local telemetry & higher severity)

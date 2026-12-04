@@ -1,19 +1,12 @@
 /**
  * Dedicated Disaster Relief Response page.
  * Shows exact disaster location ("where it is"), metrics, relief checklist,
- * and NGOs located right around the affected coordinates that can help.
+ * interactive Leaflet disaster-zone map, and NGOs around the affected area.
  */
 
 import { renderNav, renderFooter } from "../nav.js";
 import { createEl } from "../utils/dom.js";
 import { buildNgoCard } from "../utils/ngoCard.js";
-import {
-  initMap,
-  focusCoordinates,
-  addNgoMarker,
-  clearMarkers,
-  addUserLocationMarker,
-} from "../map/map.js";
 
 renderNav();
 renderFooter();
@@ -65,12 +58,21 @@ const disaster = {
 
 let currentRadiusKm = Math.min(50, Math.max(5, Number(params.get("radius")) || 25));
 let loadedNgos = [];
-let mapReady = false;
-let mapOpen = false;
+let leafletMap = null;
+let markerLayer = null;
+let mapOpen = true;
 let pollTimer = null;
 
 function getToken() {
   try { return localStorage.getItem(TOKEN_STORAGE_KEY) || ""; } catch { return ""; }
+}
+
+function escapeHtml(text) {
+  return String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 function renderDisasterHeader() {
@@ -116,38 +118,119 @@ function isReliefMatch(ngo) {
   return causes.some((c) => c === "disaster_relief" || disaster.categories.includes(c));
 }
 
-function renderNgos() {
-  ngoGrid.innerHTML = "";
-  if (!loadedNgos.length) {
-    const empty = createEl("div", "empty-state");
-    empty.appendChild(createEl("p", "", "No NGOs found within this radius. Try expanding to 50 km."));
-    ngoGrid.appendChild(empty);
-    return;
-  }
-
-  // Always sort relief-matching NGOs to the top, then by trust score / distance
+function getDisplayedNgos() {
   const sorted = [...loadedNgos].sort((a, b) => {
     const aMatch = isReliefMatch(a) ? 1 : 0;
     const bMatch = isReliefMatch(b) ? 1 : 0;
     if (aMatch !== bMatch) return bMatch - aMatch;
     return (b.trustScore ?? -1) - (a.trustScore ?? -1) || (a.distanceKm ?? 999) - (b.distanceKm ?? 999);
   });
-
   const matchingOnly = sorted.filter(isReliefMatch);
-  const displayList = reliefToggle.checked && matchingOnly.length ? sorted : sorted;
-  const shown = reliefToggle.checked && matchingOnly.length
-    ? sorted // show relief-capable first, or filter if user prefers strict
-    : sorted;
+  return {
+    matchingCount: matchingOnly.length,
+    ngos: reliefToggle.checked && matchingOnly.length ? matchingOnly : sorted,
+  };
+}
 
-  // If reliefToggle is checked AND we have matching NGOs, show matching NGOs first with a clear count
-  const finalNgos = reliefToggle.checked && matchingOnly.length ? matchingOnly : shown;
+function renderMap() {
+  if (!mapOpen || typeof window.L === "undefined") return;
+  const L = window.L;
+  const hasCenter = Number.isFinite(disaster.lat) && Number.isFinite(disaster.lng);
+  const center = hasCenter ? [disaster.lat, disaster.lng] : [20.5937, 78.9629];
 
+  if (!leafletMap) {
+    leafletMap = L.map("map", { scrollWheelZoom: true }).setView(center, hasCenter ? 11 : 5);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19,
+    }).addTo(leafletMap);
+    markerLayer = L.layerGroup().addTo(leafletMap);
+  }
+
+  markerLayer.clearLayers();
+  const bounds = [];
+
+  if (hasCenter) {
+    // Affected zone circle
+    L.circle(center, {
+      radius: currentRadiusKm * 1000,
+      color: disaster.color || "#b42318",
+      fillColor: disaster.color || "#b42318",
+      fillOpacity: 0.1,
+      weight: 2,
+      dashArray: "6 4",
+    }).addTo(markerLayer);
+
+    // Disaster epicenter marker
+    L.circleMarker(center, {
+      radius: 10,
+      color: "#ffffff",
+      weight: 3,
+      fillColor: disaster.color || "#b42318",
+      fillOpacity: 1,
+    })
+      .bindPopup(
+        `<strong>${escapeHtml(disaster.emoji)} ${escapeHtml(disaster.title)}</strong><br>📍 ${escapeHtml(disaster.place)}`
+      )
+      .addTo(markerLayer);
+
+    bounds.push(center);
+  }
+
+  const { ngos } = getDisplayedNgos();
+  ngos.forEach((ngo) => {
+    if (!Number.isFinite(ngo.lat) || !Number.isFinite(ngo.lng)) return;
+    const pos = [ngo.lat, ngo.lng];
+    bounds.push(pos);
+
+    const scoreText = ngo.trustScore != null ? `Trust: ${ngo.trustScore}/100` : "Unverified";
+    const distText = ngo.distanceKm != null ? ` · ${ngo.distanceKm} km` : "";
+    const profQs = new URLSearchParams({ id: ngo.placeId || "" });
+    if (ngo.name) profQs.set("name", ngo.name);
+
+    const marker = L.circleMarker(pos, {
+      radius: 8,
+      color: "#ffffff",
+      weight: 2,
+      fillColor: "#15803d",
+      fillOpacity: 0.95,
+    });
+    marker.bindPopup(
+      `<div style="min-width:170px">
+        <strong>${escapeHtml(ngo.name || "NGO")}</strong><br>
+        <span style="font-size:12px;color:#4b5563">${escapeHtml(scoreText)}${escapeHtml(distText)}</span><br>
+        <a href="/pages/ngo.html?${profQs.toString()}" style="font-size:12px;font-weight:600;color:#15803d">View full profile →</a>
+      </div>`
+    );
+    marker.addTo(markerLayer);
+  });
+
+  if (bounds.length > 1) {
+    leafletMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 13 });
+  } else if (hasCenter) {
+    leafletMap.setView(center, 11);
+  }
+  setTimeout(() => leafletMap?.invalidateSize(), 60);
+}
+
+function renderNgos() {
+  ngoGrid.innerHTML = "";
+  if (!loadedNgos.length) {
+    const empty = createEl("div", "empty-state");
+    empty.appendChild(createEl("p", "", "No NGOs found within this radius. Try expanding to 50 km."));
+    ngoGrid.appendChild(empty);
+    renderMap();
+    return;
+  }
+
+  const { matchingCount, ngos } = getDisplayedNgos();
   resultsTitle.textContent = `NGOs near ${disaster.place}`;
-  resultsSub.textContent = `${finalNgos.length} organisation${finalNgos.length === 1 ? "" : "s"} shown within ${currentRadiusKm} km (${matchingOnly.length} relief-matched)`;
+  resultsSub.textContent = `${ngos.length} organisation${ngos.length === 1 ? "" : "s"} shown within ${currentRadiusKm} km (${matchingCount} relief-matched)`;
 
-  finalNgos.forEach((ngo) => {
+  ngos.forEach((ngo) => {
     ngoGrid.appendChild(buildNgoCard(ngo, { activeCrisisCodes: [disaster.type] }));
   });
+  renderMap();
 }
 
 function showSkeletons(n = 6) {
@@ -209,6 +292,7 @@ async function loadReliefNgos() {
     authGateEl.hidden = false;
     ngoGrid.innerHTML = "";
     statusEl.textContent = "";
+    renderMap();
     return;
   }
   authGateEl.hidden = true;
@@ -224,6 +308,7 @@ async function loadReliefNgos() {
   statusEl.textContent = `Finding verified relief NGOs around ${disaster.place}…`;
   statusEl.className = "search-status loading";
   showSkeletons();
+  renderMap();
 
   try {
     const res = await fetch(`/api/ngos/nearby?${qs}`, {
@@ -244,18 +329,12 @@ async function loadReliefNgos() {
     if (!Number.isFinite(disaster.lat) && data.center) {
       disaster.lat = data.center.lat;
       disaster.lng = data.center.lng;
+      renderDisasterHeader();
     }
     renderNgos();
     statusEl.textContent = "";
     statusEl.className = "search-status";
     startPolling(loadedNgos, token);
-
-    if (mapOpen && mapReady && Number.isFinite(disaster.lat) && Number.isFinite(disaster.lng)) {
-      clearMarkers();
-      addUserLocationMarker(disaster.lat, disaster.lng);
-      focusCoordinates(disaster.lat, disaster.lng, 12);
-      loadedNgos.forEach((ngo) => addNgoMarker(ngo));
-    }
   } catch (err) {
     ngoGrid.innerHTML = "";
     statusEl.textContent = err.message || "Failed to load NGOs.";
@@ -275,24 +354,11 @@ radiusBarEl.addEventListener("click", (e) => {
 
 reliefToggle.addEventListener("change", () => renderNgos());
 
-mapToggleBtn.addEventListener("click", async () => {
+mapToggleBtn.addEventListener("click", () => {
   mapOpen = !mapOpen;
   mapContainer.hidden = !mapOpen;
   mapToggleBtn.textContent = mapOpen ? "🗺 Hide map" : "🗺 Show map";
-  if (mapOpen && !mapReady) {
-    try {
-      await initMap("crisis-map");
-      mapReady = true;
-      if (Number.isFinite(disaster.lat) && Number.isFinite(disaster.lng)) {
-        clearMarkers();
-        addUserLocationMarker(disaster.lat, disaster.lng);
-        focusCoordinates(disaster.lat, disaster.lng, 12);
-        loadedNgos.forEach((ngo) => addNgoMarker(ngo));
-      }
-    } catch (err) {
-      mapContainer.textContent = `Map failed to load: ${err.message}`;
-    }
-  }
+  if (mapOpen) renderMap();
 });
 
 renderDisasterHeader();
