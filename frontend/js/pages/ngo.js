@@ -475,24 +475,9 @@ async function loadProfile() {
   }
 
   try {
-    let token = "";
-    try { token = localStorage.getItem("trustaid_dev_token") || ""; } catch { /* ignore */ }
-    if (!token) {
-      loadingEl.hidden = true;
-      errorMsgEl.textContent = "Please sign in to view NGO profiles.";
-      errorEl.hidden = false;
-      return;
-    }
-
-    const res = await fetch(`/api/ngos/${encodeURIComponent(placeId)}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const res = await fetch(`/api/ngos/${encodeURIComponent(placeId)}`);
     const data = await res.json();
 
-    if (res.status === 401) {
-      try { localStorage.removeItem("trustaid_dev_token"); } catch { /* ignore */ }
-      throw new Error(data.error || "Please sign in to view NGO profiles.");
-    }
     if (!res.ok) {
       throw new Error(data.error || `API error (${res.status})`);
     }

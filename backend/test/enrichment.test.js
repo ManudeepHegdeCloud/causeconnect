@@ -127,7 +127,6 @@ test("nearby search queues once, polling returns results, and profile reads save
     }).on("error", reject));
   }
   const nearby = "/api/ngos/nearby?location=Bangalore&radius=10";
-  await read(nearby, { headers: {}, expectedStatus: 401 });
   const first = await read(nearby);
   assert.equal(first.ngos[0].enrichmentStatus, "pending");
   await read(nearby);

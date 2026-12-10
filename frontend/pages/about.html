@@ -9,31 +9,205 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/styles/main.css">
     <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+    <style>
+      .about-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 24px;
+      }
+      .about-section {
+        margin-top: 36px;
+      }
+      .about-section h2 {
+        margin: 0 0 8px;
+        font-size: 1.35rem;
+      }
+      .about-rubric {
+        display: grid;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .about-rubric-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        background: var(--paper, #f7faf8);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      .about-pts {
+        font-weight: 800;
+        color: var(--green-700, #0f6b45);
+        white-space: nowrap;
+      }
+      .about-tiers {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .about-tier-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        border: 1px solid var(--line);
+        background: var(--white, #fff);
+      }
+      .about-cta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 28px;
+      }
+      @media (max-width: 720px) {
+        .about-grid-2 { grid-template-columns: 1fr; }
+      }
+    </style>
   </head>
   <body>
     <header class="site-header" data-header></header>
+
     <main id="main" class="page-shell">
-      <p class="eyebrow">About the platform</p>
-      <h1>Geographic discovery, not fundraising</h1>
+      <p class="eyebrow">About CauseConnect</p>
+      <h1>Transparent NGO discovery, verification &amp; disaster relief</h1>
       <p class="lede">
-        CauseConnect is a map-first way to find NGOs and charitable organizations around a point on Earth.
-        It does not collect donations, track gifts, or certify that an organization is legitimate.
+        CauseConnect helps donors, volunteers, and communities find legitimate NGOs near any Indian city or coordinate,
+        automatically inspect their public disclosures, and match nearby relief organisations during active disasters.
+        We never process donations or charge fees—every Donate and Volunteer button links directly to the NGO's official page.
       </p>
-      <div class="cards" style="margin-top: 28px">
-        <article class="card">
-          <h2>OpenStreetMap</h2>
-          <p class="muted">Overpass queries look for NGO-related tags inside a radius. Missing tags stay blank. Not every social facility is treated as an NGO.</p>
-        </article>
-        <article class="card">
-          <h2>Approved directories</h2>
-          <p class="muted">Scraping runs only against configured sources after robots.txt, terms, and rate limits are respected.</p>
-        </article>
-        <article class="card">
-          <h2>Verification status</h2>
-          <p class="muted">Records start as discovered. Reviewers can mark them pending, verified, or rejected. Appearance in public data is not verification.</p>
-        </article>
+
+      <div class="about-cta">
+        <a class="btn btn-primary" href="/pages/discover.html">Discover NGOs Near Me →</a>
+        <a class="btn btn-ghost" href="/pages/contact.html">Submit a Correction or Feedback</a>
       </div>
+
+      <section class="about-section" aria-labelledby="how-it-works-heading">
+        <h2 id="how-it-works-heading">How CauseConnect works end-to-end</h2>
+        <p class="muted" style="margin:0">
+          Every search runs a four-stage automated pipeline with zero manual curation.
+        </p>
+        <div class="about-grid-2">
+          <article class="card">
+            <h3 style="margin-top:0">1. Location-aware NGO discovery</h3>
+            <p class="muted" style="margin-bottom:0">
+              Powered by the <strong>Google Places API (New)</strong>, searches return non-profit organisations within
+              <strong>2–25 km</strong> (or <strong>50 km</strong> city-wide) across 8 social causes, complete with verified coordinates,
+              Google Maps ratings, and public reviews.
+            </p>
+          </article>
+          <article class="card">
+            <h3 style="margin-top:0">2. Polite, SSRF-safe web scraping</h3>
+            <p class="muted" style="margin-bottom:0">
+              A lightweight crawler (<code>cheerio</code> + <code>undici</code>) visits each NGO's homepage and key subpages
+              while respecting <code>robots.txt</code> and DNS-pinned SSRF checks. It extracts <strong>80G, 12A, FCRA, CSR-1, Darpan IDs</strong>,
+              annual reports, donate/volunteer URLs, contact info, and verified banner images.
+            </p>
+          </article>
+          <article class="card">
+            <h3 style="margin-top:0">3. Hybrid AI + Python ML scoring</h3>
+            <p class="muted" style="margin-bottom:0">
+              Scraped text and structural signals are evaluated in parallel by <strong>Google Gemini Flash</strong> (for plain-English
+              summaries, programs, and review sentiment) and our custom <strong>Python FastAPI + scikit-learn</strong> microservice
+              (TF-IDF + LogisticRegression cause classifier &amp; Ridge authenticity model).
+            </p>
+          </article>
+          <article class="card">
+            <h3 style="margin-top:0">4. Live disaster detection &amp; relief map</h3>
+            <p class="muted" style="margin-bottom:0">
+              Each search scans a <strong>450 km regional radius</strong> using <strong>Open-Meteo</strong> live weather hazards,
+              the <strong>USGS Seismic Network</strong>, and active <strong>GDACS</strong> alerts. When a disaster is active,
+              CauseConnect opens an interactive <strong>Leaflet</strong> relief map showing NGOs around the affected area.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="about-section" aria-labelledby="trust-score-heading">
+        <div class="card">
+          <h2 id="trust-score-heading" style="margin-top:0">How the 0–100 Trust Score is calculated</h2>
+          <p class="muted" style="margin:0">
+            Scores combine objective legal, transparency, digital, and reputation evidence with a blended AI + ML authenticity check.
+          </p>
+          <div class="about-rubric">
+            <div class="about-rubric-row">
+              <div>
+                <strong>Legal registrations</strong>
+                <div class="muted" style="font-size:0.88rem">Mentions of 80G, 12A / 12AB, NGO Darpan / entity registration, and FCRA / CSR-1 on the official website</div>
+              </div>
+              <span class="about-pts">30 pts</span>
+            </div>
+            <div class="about-rubric-row">
+              <div>
+                <strong>Transparency disclosures</strong>
+                <div class="muted" style="font-size:0.88rem">Linked annual reports or financial pages, leadership/team governance page, and public contact info</div>
+              </div>
+              <span class="about-pts">25 pts</span>
+            </div>
+            <div class="about-rubric-row">
+              <div>
+                <strong>Digital presence &amp; consistency</strong>
+                <div class="muted" style="font-size:0.88rem">Active website, HTTPS encryption, phone match with Google Maps, and verified social channels</div>
+              </div>
+              <span class="about-pts">20 pts</span>
+            </div>
+            <div class="about-rubric-row">
+              <div>
+                <strong>Public Google reputation</strong>
+                <div class="muted" style="font-size:0.88rem">Google Maps star rating weighted by public review volume</div>
+              </div>
+              <span class="about-pts">15 pts</span>
+            </div>
+            <div class="about-rubric-row">
+              <div>
+                <strong>AI + Python ML authenticity check</strong>
+                <div class="muted" style="font-size:0.88rem">Blended assessment (70% LLM + 30% custom scikit-learn model) to filter non-NGO or commercial sites</div>
+              </div>
+              <span class="about-pts">10 pts</span>
+            </div>
+          </div>
+
+          <div class="about-tiers" aria-label="Trust score tiers">
+            <span class="about-tier-pill">✦ High Trust: 70–100</span>
+            <span class="about-tier-pill">● Moderate: 45–69</span>
+            <span class="about-tier-pill">▲ Low Trust: 25–44</span>
+            <span class="about-tier-pill">? Unverified: &lt; 25 or no website</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="about-section" aria-labelledby="disclaimer-heading">
+        <div class="cards">
+          <article class="card">
+            <h2 id="disclaimer-heading" style="font-size:1.05rem;margin-top:0">Self-reported signals</h2>
+            <p class="muted" style="margin-bottom:0">
+              Registration badges (80G, 12A, FCRA, Darpan) indicate what an NGO states on its own website. Always cross-check
+              official government portals before large institutional grants.
+            </p>
+          </article>
+          <article class="card">
+            <h2 style="font-size:1.05rem;margin-top:0">Privacy &amp; open access</h2>
+            <p class="muted" style="margin-bottom:0">
+              Searching NGOs and inspecting trust profiles requires no sign-in. Optional accounts (with email OTP or Google Sign-In)
+              let contributors track their submitted corrections.
+            </p>
+          </article>
+          <article class="card">
+            <h2 style="font-size:1.05rem;margin-top:0">Data corrections</h2>
+            <p class="muted" style="margin-bottom:0">
+              Notice a missing website, outdated address, or incorrect registration badge? Use the
+              <a href="/pages/contact.html">Contact form</a> to send a correction directly to the CauseConnect team.
+            </p>
+          </article>
+        </div>
+      </section>
     </main>
+
     <footer class="site-footer" data-footer></footer>
     <script type="module" src="/js/main.js"></script>
   </body>

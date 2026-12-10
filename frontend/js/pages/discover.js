@@ -26,7 +26,6 @@ renderNav();
 renderFooter();
 
 // ─── DOM refs ────────────────────────────────────────────────────────────────
-const authGate         = document.getElementById("search-auth-gate");
 const form             = document.getElementById("search-form");
 const geoBtn           = document.getElementById("geolocate-btn");
 const locationInput    = document.getElementById("location-input");
@@ -47,54 +46,6 @@ const crisisContainer  = document.getElementById("crisis-container");
 const trustFilterRow   = document.getElementById("trust-filter-row");
 const trustTierFilters = document.getElementById("trust-tier-filters");
 const sortSelect       = document.getElementById("sort-select");
-
-const TOKEN_STORAGE_KEY = "trustaid_dev_token";
-let _isAuthenticated = false;
-
-function getToken() {
-  try { return localStorage.getItem(TOKEN_STORAGE_KEY) || ""; } catch { return ""; }
-}
-
-function clearToken() {
-  try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch { /* ignore */ }
-}
-
-function showSearchAuthGate(message = "") {
-  _isAuthenticated = false;
-  if (authGate) authGate.hidden = false;
-  if (form) form.hidden = true;
-  if (resultsSection) resultsSection.hidden = true;
-  if (message) setStatus(message, "error");
-}
-
-function showSearchForm() {
-  _isAuthenticated = true;
-  if (authGate) authGate.hidden = true;
-  if (form) form.hidden = false;
-}
-
-async function ensureDiscoverAuth() {
-  const token = getToken();
-  if (!token) {
-    showSearchAuthGate();
-    return false;
-  }
-  try {
-    const res = await fetch("/api/admin/auth/me", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) {
-      clearToken();
-      showSearchAuthGate();
-      return false;
-    }
-    showSearchForm();
-    return true;
-  } catch {
-    showSearchAuthGate("Unable to verify session. Please sign in again.");
-    return false;
-  }
-}
 
 // ─── State ───────────────────────────────────────────────────────────────────
 const state = {
@@ -321,15 +272,7 @@ function startEnrichmentPolling(ngos) {
       try {
         const batch = ids.slice(i, i + 50);
         const params = new URLSearchParams({ placeIds: batch.join(",") });
-        const token = getToken();
-        const res = await fetch(`/api/ngos/enrichment?${params}`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
-        if (res.status === 401) {
-          clearToken();
-          showSearchAuthGate("Your session expired. Please sign in to continue.");
-          return;
-        }
+        const res = await fetch(`/api/ngos/enrichment?${params}`);
         if (!res.ok) continue;
         const { enrichments, queueStatus: qs } = await res.json();
         if (qs) serverQueueActive = (qs.activeWorkers || 0) + (qs.queued || 0);
@@ -532,12 +475,6 @@ function renderCrisisAlerts(alerts, container) {
 
 // ─── Main search ──────────────────────────────────────────────────────────────
 async function runSearch() {
-  const token = getToken();
-  if (!token || !_isAuthenticated) {
-    showSearchAuthGate("Please sign in to search NGOs.");
-    return;
-  }
-
   const locationText = locationInput.value.trim();
   const usingCoords  = state.coords && !locationText;
   const usingName    = locationText.length > 0;
@@ -571,16 +508,9 @@ async function runSearch() {
   window.scrollTo({ top: resultsSection.offsetTop - 80, behavior: "smooth" });
 
   try {
-    const res  = await fetch(`/api/ngos/nearby?${params}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const res  = await fetch(`/api/ngos/nearby?${params}`);
     const data = await res.json().catch(() => ({}));
 
-    if (res.status === 401) {
-      clearToken();
-      showSearchAuthGate(data.error || "Sign in required to search NGOs.");
-      return;
-    }
     if (!res.ok) throw new Error(data.error || `API error (${res.status})`);
 
     const ngos   = data.ngos || [];
@@ -684,5 +614,4 @@ getCategories()
     ]);
   });
 
-ensureDiscoverAuth();
 updateSearchBtn();

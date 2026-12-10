@@ -25,8 +25,6 @@ const checklistEl   = document.getElementById("crisis-checklist");
 const metaSourceEl  = document.getElementById("crisis-meta-source");
 const radiusBarEl   = document.getElementById("crisis-radius-bar");
 
-const authGateEl    = document.getElementById("crisis-auth-gate");
-const signinLinkEl  = document.getElementById("crisis-signin-link");
 const resultsTitle  = document.getElementById("crisis-results-title");
 const resultsSub    = document.getElementById("crisis-results-sub");
 const reliefToggle  = document.getElementById("relief-only-toggle");
@@ -62,10 +60,6 @@ let leafletMap = null;
 let markerLayer = null;
 let mapOpen = true;
 let pollTimer = null;
-
-function getToken() {
-  try { return localStorage.getItem(TOKEN_STORAGE_KEY) || ""; } catch { return ""; }
-}
 
 function escapeHtml(text) {
   return String(text || "")
@@ -245,7 +239,7 @@ function showSkeletons(n = 6) {
   }
 }
 
-function startPolling(ngos, token) {
+function startPolling(ngos) {
   clearTimeout(pollTimer);
   const pending = new Map(
     ngos
@@ -261,9 +255,7 @@ function startPolling(ngos, token) {
     for (let i = 0; i < ids.length; i += 50) {
       try {
         const batch = ids.slice(i, i + 50);
-        const res = await fetch(`/api/ngos/enrichment?placeIds=${encodeURIComponent(batch.join(","))}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await fetch(`/api/ngos/enrichment?placeIds=${encodeURIComponent(batch.join(","))}`);
         if (!res.ok) continue;
         const { enrichments } = await res.json();
         let updatedAny = false;
@@ -286,17 +278,6 @@ function startPolling(ngos, token) {
 }
 
 async function loadReliefNgos() {
-  const token = getToken();
-  if (!token) {
-    signinLinkEl.href = `/pages/admin.html?next=${encodeURIComponent(location.pathname + location.search)}`;
-    authGateEl.hidden = false;
-    ngoGrid.innerHTML = "";
-    statusEl.textContent = "";
-    renderMap();
-    return;
-  }
-  authGateEl.hidden = true;
-
   const qs = new URLSearchParams({ radius: String(currentRadiusKm) });
   if (Number.isFinite(disaster.lat) && Number.isFinite(disaster.lng)) {
     qs.set("lat", String(disaster.lat));
@@ -311,18 +292,8 @@ async function loadReliefNgos() {
   renderMap();
 
   try {
-    const res = await fetch(`/api/ngos/nearby?${qs}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const res = await fetch(`/api/ngos/nearby?${qs}`);
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401) {
-      try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch { /* ignore */ }
-      signinLinkEl.href = `/pages/admin.html?next=${encodeURIComponent(location.pathname + location.search)}`;
-      authGateEl.hidden = false;
-      ngoGrid.innerHTML = "";
-      statusEl.textContent = "";
-      return;
-    }
     if (!res.ok) throw new Error(data.error || `API error (${res.status})`);
 
     loadedNgos = data.ngos || [];
@@ -334,7 +305,7 @@ async function loadReliefNgos() {
     renderNgos();
     statusEl.textContent = "";
     statusEl.className = "search-status";
-    startPolling(loadedNgos, token);
+    startPolling(loadedNgos);
   } catch (err) {
     ngoGrid.innerHTML = "";
     statusEl.textContent = err.message || "Failed to load NGOs.";

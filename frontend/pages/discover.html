@@ -23,15 +23,7 @@
           <h1>Find NGOs near you</h1>
           <p class="search-lead">Search by your current location, or enter any city, town or village name.</p>
 
-          <div id="search-auth-gate" class="auth-gate-card" hidden style="margin-top:18px;padding:22px;border:1px solid var(--border);border-radius:14px;background:var(--surface,#fff);text-align:center">
-            <h2 style="margin:0 0 8px;font-size:1.15rem">Sign in required to search</h2>
-            <p class="muted" style="margin:0 0 16px;font-size:0.94rem">
-              Please sign in with your CauseConnect email or Google account to discover and verify NGOs near you.
-            </p>
-            <a class="btn btn-primary" href="/pages/admin.html?next=%2Fpages%2Fdiscover.html">Sign in or Register</a>
-          </div>
-
-          <form id="search-form" class="search-form" novalidate hidden>
+          <form id="search-form" class="search-form" novalidate>
             <!-- Location row -->
             <div class="location-row">
               <button id="geolocate-btn" type="button" class="btn btn-ghost locate-btn" aria-label="Use my current location">
