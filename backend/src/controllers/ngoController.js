@@ -149,6 +149,51 @@ async function enrichRecords(records) {
  * Coordinates are obtained from Places API (New) in both modes.
  * Geocoding API is never called.
  */
+const CATEGORY_KEYWORDS = {
+  education: /\b(education|school|literacy|scholarship|student|learning|vidya|shiksha|college|tuition|study)\b/i,
+  healthcare: /\b(health|hospital|clinic|medical|doctor|blood|eye|cancer|palliative|medicine|ayush|mental)\b/i,
+  food: /\b(food|meal|hunger|kitchen|ration|nutrition|annadanam|akshaya|feeding|grain)\b/i,
+  environment: /\b(environment|ecology|forest|tree|climate|water|lake|river|sustainability|green|waste|solar|conservation)\b/i,
+  animal_welfare: /\b(animal|wildlife|pet|dog|cat|cow|cattle|goshala|gaushala|bird|vet|veterinary|fauna|stray|cupa|spca|pfa|prani)\b/i,
+  women_empowerment: /\b(women|woman|mahila|girl|mother|maternal|widow|self[- ]?help|shg|gender|domestic violence)\b/i,
+  child_welfare: /\b(child|children|orphan|orphanage|bal|youth|juvenile|kid|balwadi|foster|adoption)\b/i,
+};
+
+function matchesCategory(ngo, category) {
+  if (!category || category === "all" || category === "other") return true;
+  const causes = [...(ngo.causes || []), ...(ngo.mlCauses || [])];
+  if (causes.includes(category)) return true;
+
+  const rx = CATEGORY_KEYWORDS[category];
+  if (!rx) return true;
+  const hay = [
+    ngo.name,
+    ngo.description,
+    ngo.aiSummary,
+    ngo.missionStatement,
+    ...(ngo.programs || []),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return rx.test(hay);
+}
+
+function filterAndRankByCategory(records, category) {
+  if (!category || category === "all" || category === "other") return records;
+  const filtered = records.filter((ngo) => {
+    if (matchesCategory(ngo, category)) return true;
+    // Keep unenriched Places hits (no scraped causes yet) returned directly by category query
+    const hasEnrichedCauses = Array.isArray(ngo.causes) && ngo.causes.length > 0;
+    return !hasEnrichedCauses;
+  });
+  return filtered.sort((a, b) => {
+    const aHit = matchesCategory(a, category) ? 1 : 0;
+    const bHit = matchesCategory(b, category) ? 1 : 0;
+    if (aHit !== bHit) return bHit - aHit;
+    return (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity);
+  });
+}
+
 async function getNearby(req, res) {
   const locationName = (req.query.location || "").trim();
   const hasLocationName = locationName.length > 0;
@@ -185,7 +230,7 @@ async function getNearby(req, res) {
   const category = (req.query.category || "").trim();
   const records = await discoverNearby({ lat, lng, radiusKm, category });
 
-  const enrichedRecords = await enrichRecords(records);
+  const enrichedRecords = filterAndRankByCategory(await enrichRecords(records), category);
 
   res.json({
     count: enrichedRecords.length,
@@ -290,4 +335,4 @@ async function startDiscovery(req, res) {
   res.status(202).json({ accepted: true, discovered: records.length, records });
 }
 
-module.exports = { getHealth, getMlStatus, getCategories, getNearby, searchNgos, getNgoById, getEnrichment, startDiscovery };
+module.exports = { getHealth, getMlStatus, getCategories, getNearby, searchNgos, getNgoById, getEnrichment, startDiscovery, _filterAndRankByCategory: filterAndRankByCategory };

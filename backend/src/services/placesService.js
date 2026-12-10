@@ -63,13 +63,13 @@ const BASE_QUERIES = [
  * Extra queries activated when the user has selected a specific category.
  */
 const CATEGORY_QUERIES = {
-  education:         ["education NGO school literacy scholarship"],
-  healthcare:        ["free hospital clinic medical relief NGO"],
-  food:              ["food bank free meal hunger relief NGO"],
-  environment:       ["environmental conservation nature tree NGO"],
-  animal_welfare:    ["animal shelter rescue welfare foundation"],
-  women_empowerment: ["women empowerment NGO self help mahila"],
-  child_welfare:     ["child welfare orphanage child rights NGO"],
+  education:         ["education NGO school literacy scholarship", "underprivileged children learning trust"],
+  healthcare:        ["free hospital clinic medical relief NGO", "charitable health eye care blood bank trust"],
+  food:              ["food bank free meal hunger relief NGO", "annadanam community kitchen mid day meal trust"],
+  environment:       ["environmental conservation nature tree planting NGO", "ecology climate sustainability wildlife trust"],
+  animal_welfare:    ["animal shelter rescue welfare NGO", "stray animal veterinary goshala wildlife rescue trust"],
+  women_empowerment: ["women empowerment NGO self help mahila", "women shelter skill training welfare trust"],
+  child_welfare:     ["child welfare orphanage child rights NGO", "street children foster care charity trust"],
 };
 
 // ─── Field masks ──────────────────────────────────────────────────────────────
@@ -365,7 +365,7 @@ async function resolveLocationName(locationName) {
 async function findNgosNearWithPlaces({ lat, lng, radiusKm, category }) {
   requireApiKey();
 
-  const key = cacheKey(["places-nearby-v4", lat.toFixed(2), lng.toFixed(2), radiusKm, category || "all"]);
+  const key = cacheKey(["places-nearby-v5", lat.toFixed(2), lng.toFixed(2), radiusKm, category || "all"]);
   const cached = getCached(key);
   if (cached) return cached;
 
@@ -375,11 +375,9 @@ async function findNgosNearWithPlaces({ lat, lng, radiusKm, category }) {
     return l2Cached;
   }
 
-  // Build query list: base + category-specific extras
-  const queries = [...BASE_QUERIES];
-  if (category && category !== "all" && CATEGORY_QUERIES[category]) {
-    queries.push(...CATEGORY_QUERIES[category]);
-  }
+  // When a specific cause is chosen, query ONLY that cause so unrelated NGOs don't flood the results.
+  const hasSpecificCategory = Boolean(category && category !== "all" && CATEGORY_QUERIES[category]);
+  const queries = hasSpecificCategory ? [...CATEGORY_QUERIES[category]] : [...BASE_QUERIES];
 
   // Run queries in parallel (each paginated with multi-key failover)
   const queryResults = await Promise.all(

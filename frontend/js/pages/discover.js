@@ -191,18 +191,20 @@ cityWideToggle.addEventListener("change", () => {
 // ─── Category chips ───────────────────────────────────────────────────────────
 function renderCategories(categories) {
   categoryFilters.innerHTML = "";
+  const selectCategory = (id) => {
+    state.category = id;
+    renderCategories(categories);
+    if (_lastResults !== null && (locationInput.value.trim() || state.coords)) {
+      runSearch();
+    }
+  };
+
   categoryFilters.appendChild(
-    chip("All causes", state.category === "all", () => {
-      state.category = "all";
-      renderCategories(categories);
-    })
+    chip("All causes", state.category === "all", () => selectCategory("all"))
   );
   categories.forEach((cat) => {
     categoryFilters.appendChild(
-      chip(cat.label, state.category === cat.id, () => {
-        state.category = cat.id;
-        renderCategories(categories);
-      })
+      chip(cat.label, state.category === cat.id, () => selectCategory(cat.id))
     );
   });
 }
